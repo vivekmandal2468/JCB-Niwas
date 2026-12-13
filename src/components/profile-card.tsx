@@ -27,6 +27,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { type ClassValue, clsx } from "clsx";
 import { animate, AnimatePresence, LayoutGroup, motion, useAnimation, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type Variants } from "motion/react";
 import { twMerge } from "tailwind-merge";
+import { playCue } from "@/lib/sound";
 
 // cn(): merges Tailwind classes, later ones win.
 /** Merge Tailwind classes, letting later classes win conflicts. */
@@ -889,8 +890,8 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(fu
     bio = "Serving hostel residents and coordinating day-to-day student matters.",
     avatar = null,
     verified = true,
-    status = "Council 2026–27",
-    skills = ["2026–27", "JCB Hostel", "DTU"],
+    status = "Hostel Council",
+    skills = ["JCB Hostel", "DTU"],
     stats = DEFAULT_STATS,
     infoCards,
     phoneNumber,
@@ -954,6 +955,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(fu
     try {
       await navigator.clipboard.writeText(phoneNumber);
       setCopiedPhone(true);
+      playCue("success", { emphasis: "subtle" });
       window.setTimeout(() => setCopiedPhone(false), 1800);
     } catch {
       // Ignore clipboard failures

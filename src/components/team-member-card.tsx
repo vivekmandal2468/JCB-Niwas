@@ -27,6 +27,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { type ClassValue, clsx } from "clsx";
 import { AnimatePresence, motion, useAnimation, useInView, useMotionTemplate, useReducedMotion, useSpring, type Variants } from "motion/react";
 import { twMerge } from "tailwind-merge";
+import { playCue } from "@/lib/sound";
 
 // cn(): merges Tailwind classes, later ones win.
 /** Merge Tailwind classes, letting later classes win conflicts. */
@@ -1574,7 +1575,7 @@ const noise = (x: number, y: number) => {
 const band = (lo: number, hi: number, v: number) =>
   smooth(Math.min(1, Math.max(0, (v - lo) / (hi - lo))));
 
-function PhotoPixels({
+export function PhotoPixels({
   color,
   quiet,
   still,
@@ -1823,6 +1824,7 @@ export const TeamMemberCard = React.forwardRef<
     try {
       await navigator.clipboard.writeText(phoneNumber);
       setCopiedPhone(true);
+      playCue("success", { emphasis: "subtle" });
       window.setTimeout(() => setCopiedPhone(false), 1800);
     } catch {
       // Ignore clipboard failures

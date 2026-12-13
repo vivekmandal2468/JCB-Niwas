@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { TabBar } from "@/components/tab-bar";
+import { playCue } from "@/lib/sound";
 
 const DOCK_TABS = [
   { id: "home", label: "Home", icon: "home", href: "/" },
@@ -24,6 +25,14 @@ export function BottomDock() {
   function handleChange(id) {
     const target = DOCK_TABS.find((t) => t.id === id);
     if (target) {
+      if (id !== active) {
+        const fromIdx = DOCK_TABS.findIndex((t) => t.id === active);
+        const toIdx = DOCK_TABS.findIndex((t) => t.id === id);
+        playCue("select", {
+          emphasis: "subtle",
+          direction: fromIdx >= 0 && toIdx < fromIdx ? "back" : "forward",
+        });
+      }
       router.push(target.href);
     }
   }

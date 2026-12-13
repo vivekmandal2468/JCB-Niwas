@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { playCue } from "@/lib/sound";
+import { useDynamicDates } from "@/lib/use-dates";
 
 const EASE = [0.22, 1, 0.36, 1];
 const POP = { type: "spring", stiffness: 460, damping: 26 };
 
 const CATEGORY_LABEL = {
-  STUDENT_COUNCIL: "Council 2026–27",
   ATTENDANT: "Hostel Staff",
   ADMINISTRATION: "Hostel Admin",
   MAINTENANCE: "Complaint Line",
@@ -27,6 +28,7 @@ function getInitials(name = "") {
  */
 export function DirectoryDetailModal({ person, onClose }) {
   const reduced = useReducedMotion();
+  const { academicYear } = useDynamicDates();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export function DirectoryDetailModal({ person, onClose }) {
     try {
       await navigator.clipboard.writeText(phone);
       setCopied(true);
+      playCue("success", { emphasis: "subtle" });
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Ignore clipboard permission failures gracefully
@@ -128,7 +131,9 @@ export function DirectoryDetailModal({ person, onClose }) {
                   )}
                   <span className="relative size-1.5 rounded-full bg-[#16a36a]" />
                 </span>
-                {CATEGORY_LABEL[person.category] ?? "Hostel Directory"}
+                {person.category === "STUDENT_COUNCIL"
+                  ? `Council ${academicYear}`
+                  : (CATEGORY_LABEL[person.category] ?? "Hostel Directory")}
               </motion.span>
             </div>
 

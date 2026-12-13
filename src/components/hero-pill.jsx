@@ -7,6 +7,7 @@ import { useReducedMotion } from "motion/react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { SakuraRain } from "@/components/sakura-rain";
+import { playCue } from "@/lib/sound";
 
 function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -30,6 +31,7 @@ export function HeroPill({
 
   function handleTriggerSakura() {
     if (sakuraActive) return;
+    playCue("ready");
     setSakuraActive(true);
   }
 

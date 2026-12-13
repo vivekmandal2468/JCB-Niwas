@@ -53,6 +53,8 @@ export interface BlurTextProps {
   delay?: number;
   /** Start when it scrolls into view (`"inView"`) or right away (`"mount"`). Default `"inView"`. */
   trigger?: "inView" | "mount";
+  /** Optional class(es) applied to each animated piece (string or per-piece array). */
+  pieceClassName?: string | string[];
   className?: string;
 }
 
@@ -67,6 +69,7 @@ export const BlurText = React.forwardRef<HTMLElement, BlurTextProps>(function Bl
     direction = "up",
     delay = 0,
     trigger = "inView",
+    pieceClassName,
     className,
   },
   forwardedRef,
@@ -81,20 +84,29 @@ export const BlurText = React.forwardRef<HTMLElement, BlurTextProps>(function Bl
 
   return (
     <Tag ref={ref as React.Ref<never>} aria-label={text} className={cn("text-balance", className)}>
-      {pieces.map((piece, i) => (
-        <React.Fragment key={i}>
-          <motion.span
-            aria-hidden
-            className="inline-block whitespace-pre will-change-transform"
-            initial={still ? false : { opacity: 0, y: offset, filter: `blur(${blur}px)` }}
-            animate={inView ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
-            transition={{ duration, ease: [0.22, 1, 0.36, 1], delay: delay + i * stagger }}
-          >
-            {piece}
-          </motion.span>
-          {by === "word" && i < pieces.length - 1 && " "}
-        </React.Fragment>
-      ))}
+      {pieces.map((piece, i) => {
+        const extraPieceClass = Array.isArray(pieceClassName)
+          ? pieceClassName[i] ?? pieceClassName[pieceClassName.length - 1]
+          : pieceClassName;
+
+        return (
+          <React.Fragment key={i}>
+            <motion.span
+              aria-hidden
+              className={cn(
+                "inline-block whitespace-pre will-change-transform",
+                extraPieceClass,
+              )}
+              initial={still ? false : { opacity: 0, y: offset, filter: `blur(${blur}px)` }}
+              animate={inView ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
+              transition={{ duration, ease: [0.22, 1, 0.36, 1], delay: delay + i * stagger }}
+            >
+              {piece}
+            </motion.span>
+            {by === "word" && i < pieces.length - 1 && " "}
+          </React.Fragment>
+        );
+      })}
     </Tag>
   );
 });

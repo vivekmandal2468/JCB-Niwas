@@ -29,7 +29,7 @@ function getOrdinalParts(n) {
 
 /**
  * Real visitor counter wrapped in an animated @paper-design/shaders-react LiquidMetal border.
- * Increments once per browser via localStorage + /api/visitors (ready to swap to Supabase in Step 2).
+ * Increments once per unique visitor (anonymous or signed-in) via HttpOnly cookie + localStorage + Supabase RPC.
  */
 export function VisitorBadge() {
   const wrapRef = useRef(null);
@@ -47,17 +47,19 @@ export function VisitorBadge() {
 
     async function syncVisitor() {
       try {
-        const alreadyCounted = window.localStorage.getItem("jcb-visitor-counted");
+        const storedId = window.localStorage.getItem("jcb-visitor-id") || "";
         const res = await fetch("/api/visitors", {
-          method: alreadyCounted ? "GET" : "POST",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visitorId: storedId }),
         });
         if (!res.ok) return;
         const data = await res.json();
         if (typeof data?.count === "number") {
           setCount(data.count);
-          if (!alreadyCounted) {
-            window.localStorage.setItem("jcb-visitor-counted", "1");
-          }
+        }
+        if (typeof data?.visitorId === "string" && data.visitorId) {
+          window.localStorage.setItem("jcb-visitor-id", data.visitorId);
         }
       } catch {
         // Silently degrade if offline

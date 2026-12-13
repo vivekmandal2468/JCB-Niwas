@@ -6,6 +6,7 @@ import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
 import { TeamMemberCard } from "@/components/team-member-card";
 import { HOSTEL_STAFF } from "@/lib/hostel-data";
+import { playCue } from "@/lib/sound";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -99,10 +100,20 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
   const reduced = !!useReducedMotion();
   const [selectedPerson, setSelectedPerson] = useState(null);
 
+  function openPerson(person) {
+    playCue("open", { emphasis: "subtle" });
+    setSelectedPerson(person);
+  }
+
+  function closePerson() {
+    playCue("close", { emphasis: "subtle" });
+    setSelectedPerson(null);
+  }
+
   useEffect(() => {
     if (!selectedPerson) return;
     function handleKeyDown(e) {
-      if (e.key === "Escape") setSelectedPerson(null);
+      if (e.key === "Escape") closePerson();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -135,7 +146,7 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
                   key={person.id}
                   person={person}
                   spanFull={isOdd && index === orderedStaff.length - 1}
-                  onSelect={setSelectedPerson}
+                  onSelect={openPerson}
                 />
               ))}
             </div>
@@ -157,7 +168,7 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
               animate={{ opacity: 1 }}
               exit={reduced ? undefined : { opacity: 0 }}
               transition={{ duration: 0.18 }}
-              onClick={() => setSelectedPerson(null)}
+              onClick={closePerson}
               className="absolute inset-0 bg-black/50 backdrop-blur-[2px] dark:bg-black/75"
             />
 
@@ -193,7 +204,7 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
                     : "Hostel attendant supporting day-to-day resident assistance and maintenance coordination."
                 }
                 alwaysOpen
-                onClose={() => setSelectedPerson(null)}
+                onClose={closePerson}
                 pixelColor="#FFDD00"
               />
             </motion.div>

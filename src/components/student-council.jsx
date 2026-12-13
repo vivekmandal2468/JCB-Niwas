@@ -14,6 +14,8 @@ import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
 import { ProfileCard } from "@/components/profile-card";
 import { STUDENT_COUNCIL } from "@/lib/hostel-data";
+import { playCue } from "@/lib/sound";
+import { useDynamicDates } from "@/lib/use-dates";
 
 const INITIAL_COUNT = 4;
 const EASE = [0.22, 1, 0.36, 1];
@@ -52,12 +54,12 @@ function CouncilTile({ member, spanFull = false, tabIndex = 0, onSelect }) {
   );
 }
 
-function parseRoomAndRoll(shiftOrRoom = "") {
+function parseRoomAndRoll(shiftOrRoom = "", academicYear = "2026–27") {
   const [roomPart, rollPart] = shiftOrRoom.split("•").map((s) => s.trim());
   const cards = [];
   if (roomPart) cards.push({ label: "Room", value: roomPart.replace(/^Room\s+/i, "") });
   if (rollPart) cards.push({ label: "Roll No", value: rollPart });
-  cards.push({ label: "Term", value: "2026–27" });
+  cards.push({ label: "Term", value: academicYear });
   return cards;
 }
 
@@ -257,6 +259,17 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
 
   const [expanded, setExpanded] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState(null);
+  const { academicYear } = useDynamicDates();
+
+  function openPerson(person) {
+    playCue("open", { emphasis: "subtle" });
+    setSelectedPerson(person);
+  }
+
+  function closePerson() {
+    playCue("close", { emphasis: "subtle" });
+    setSelectedPerson(null);
+  }
 
   const innerRef = useRef(null);
   const panelRef = useRef(null);
@@ -306,7 +319,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
   useEffect(() => {
     if (!selectedPerson) return;
     function handleKeyDown(e) {
-      if (e.key === "Escape") setSelectedPerson(null);
+      if (e.key === "Escape") closePerson();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -327,7 +340,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
             Student Council
           </Heading>
           <span className="font-mono text-[11px] font-medium tracking-[0.06em] uppercase text-[#57544D] dark:text-[#A1A1A1]">
-            Academic Year 2026–27
+            Academic Year {academicYear}
           </span>
         </div>
 
@@ -341,7 +354,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
                   key={member.id}
                   member={member}
                   spanFull={isOddInitial && index === initialMembers.length - 1}
-                  onSelect={setSelectedPerson}
+                  onSelect={openPerson}
                 />
               ))}
             </div>
@@ -383,7 +396,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
                             isOddExtra && index === extraMembers.length - 1
                           }
                           tabIndex={expanded ? 0 : -1}
-                          onSelect={setSelectedPerson}
+                          onSelect={openPerson}
                         />
                       ))}
                     </div>
@@ -394,7 +407,12 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
                 <button
                   type="button"
                   aria-expanded={expanded}
-                  onClick={() => setExpanded((prev) => !prev)}
+                  onClick={() =>
+                    setExpanded((prev) => {
+                      playCue(prev ? "close" : "open", { emphasis: "subtle" });
+                      return !prev;
+                    })
+                  }
                   className="group flex w-full cursor-pointer items-center justify-center gap-2 border-t border-dashed border-[#161513]/[0.12] bg-white px-4 py-3 text-[13px] font-medium text-[#57544D] transition-colors duration-200 hover:bg-[#F5F5F5] hover:text-[#161513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#161513] dark:border-white/[0.12] dark:bg-black dark:text-[#A1A1A1] dark:hover:bg-[#171717] dark:hover:text-white dark:focus-visible:ring-white/40"
                 >
                   <span>
@@ -441,7 +459,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
               animate={{ opacity: 1 }}
               exit={reduced ? undefined : { opacity: 0 }}
               transition={{ duration: 0.18 }}
-              onClick={() => setSelectedPerson(null)}
+              onClick={closePerson}
               className="absolute inset-0 bg-black/50 backdrop-blur-[2px] dark:bg-black/75"
             />
 
@@ -457,7 +475,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
                 role={selectedPerson.role_title}
                 location="J.C. Bose Hostel, DTU"
                 avatar={selectedPerson.avatar ?? null}
-                status="Council 2026–27"
+                status={`Council ${academicYear}`}
                 bio={`Official Student Council Representative (${selectedPerson.role_title}) at Sir J.C. Bose Hostel, DTU.`}
                 skills={[
                   selectedPerson.role_title,
@@ -465,9 +483,12 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
                   "DTU",
                   "Student Welfare",
                 ]}
-                infoCards={parseRoomAndRoll(selectedPerson.shift_or_room)}
+                infoCards={parseRoomAndRoll(
+                  selectedPerson.shift_or_room,
+                  academicYear,
+                )}
                 phoneNumber={selectedPerson.phone_number}
-                onClose={() => setSelectedPerson(null)}
+                onClose={closePerson}
                 cover={["#ffdd00", "#ffd1a8", "#f6efe9"]}
               />
             </motion.div>

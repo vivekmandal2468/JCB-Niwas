@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Inter, JetBrains_Mono, Caveat } from "next/font/google";
 import { BottomDock } from "@/components/bottom-dock";
 import { SmoothScroll } from "@/components/smooth-scroll";
+import { SoundProvider } from "@/components/sound-provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -70,6 +71,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="min-h-full flex flex-col bg-white text-[#161513] transition-colors duration-200 dark:bg-black dark:text-[#A1A1A1]">
         <SmoothScroll />
+        <SoundProvider />
         <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col border-x border-dashed border-[#161513]/[0.12] dark:border-white/[0.12]">
           {children}
         </div>

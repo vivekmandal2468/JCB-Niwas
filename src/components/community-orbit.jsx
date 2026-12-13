@@ -3,6 +3,7 @@
 import { Container } from "@/components/container";
 import { OrbitCard } from "@/components/orbit-card";
 import { STUDENT_COUNCIL, WHATSAPP_COMMUNITY_URL } from "@/lib/hostel-data";
+import { useDynamicDates } from "@/lib/use-dates";
 
 const COMMUNITY_MEMBERS = [
   ...STUDENT_COUNCIL.map((m) => ({
@@ -31,6 +32,7 @@ function CommunityMark() {
 }
 
 export function CommunityOrbit({ inviteUrl = WHATSAPP_COMMUNITY_URL }) {
+  const { academicYear } = useDynamicDates();
   const hasInviteUrl = Boolean(inviteUrl && inviteUrl.trim().length > 0);
 
   return (
@@ -39,7 +41,7 @@ export function CommunityOrbit({ inviteUrl = WHATSAPP_COMMUNITY_URL }) {
         <OrbitCard
           count={1024}
           label="hostelites"
-          subtitle="Official JCB Hostel WhatsApp Community (2026–27) for instant hostel notices, mess updates, and quick peer help."
+          subtitle={`Official JCB Hostel WhatsApp Community (${academicYear}) for instant hostel notices, mess updates, and quick peer help.`}
           cta={
             hasInviteUrl
               ? "Join the Community"

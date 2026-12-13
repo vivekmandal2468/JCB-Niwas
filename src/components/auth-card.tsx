@@ -22,6 +22,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { type ClassValue, clsx } from "clsx";
 import { AnimatePresence, motion, type Transition, useAnimation, useAnimationControls, useInView, useReducedMotion, type Variants } from "motion/react";
 import { twMerge } from "tailwind-merge";
+import { LiquidDots } from "@/components/loader";
 
 // cn(): merges Tailwind classes, later ones win.
 /** Merge Tailwind classes, letting later classes win conflicts. */
@@ -1465,8 +1466,8 @@ export interface AuthDetails {
   mode: AuthMode;
   email: string;
   password: string;
-  /** Only when signing up. */
-  name?: string;
+  /** Compulsory hostel room number when signing up. */
+  roomNo?: string;
 }
 
 export interface AuthCardProps {
@@ -1483,6 +1484,12 @@ export interface AuthCardProps {
   onForgotPassword?: (email: string) => void;
   /** Your logo for the top of the card. Default a placeholder gradient mark. */
   logo?: React.ReactNode;
+  /** Which OAuth providers to display. Defaults to `["google"]`. */
+  providers?: AuthProvider[];
+  /** Called whenever email changes (e.g., for live DTU roll/branch preview). */
+  onEmailChange?: (email: string) => void;
+  /** Optional status notice shown when a password reset succeeds. */
+  notice?: string | null;
   className?: string;
 }
 
@@ -1697,6 +1704,27 @@ function Reveal({
   );
 }
 
+function RoomDoorIcon({ className }: { active?: boolean; className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M13 4h3a2 2 0 0 1 2 2v14" />
+      <path d="M2 20h3" />
+      <path d="M13 20h9" />
+      <path d="M10 12v.01" />
+      <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z" />
+    </svg>
+  );
+}
+
 function Field({
   id,
   label,
@@ -1705,6 +1733,7 @@ function Field({
   onChange,
   icon: Icon,
   autoComplete,
+  placeholder,
   error,
   valid,
   shake,
@@ -1720,6 +1749,7 @@ function Field({
   onChange: (v: string) => void;
   icon: React.ComponentType<{ active?: boolean; className?: string }>;
   autoComplete: string;
+  placeholder?: string;
   error?: string;
   valid?: boolean;
   shake: number;
@@ -1738,7 +1768,7 @@ function Field({
     if (!invalid) setTip(false);
   }, [invalid]);
   const hint =
-    invalidHint ?? "Use a full email address, like name@example.com.";
+    invalidHint ?? "Use your DTU email, like aarav_24cs001@dtu.ac.in.";
   // Shake on each failed submit without re-creating the input (which would drop focus).
   const box = useAnimationControls();
   React.useEffect(() => {
@@ -1753,7 +1783,7 @@ function Field({
     <div className="pt-3">
       <label
         htmlFor={id}
-        className="mb-1.5 block px-4 text-xs font-medium text-zinc-500"
+        className="mb-1.5 block px-4 text-xs font-medium text-[#57544D] dark:text-[#A1A1A1]"
       >
         {label}
       </label>
@@ -1762,11 +1792,11 @@ function Field({
         className={cn(
           "relative flex h-12 items-center gap-2.5 rounded-full pl-4 pr-3.5 transition-[background-color,box-shadow] duration-300",
           focus
-            ? "bg-white shadow-[0_0_0_4px_rgba(36,36,35,0.08),0_1px_2px_rgba(0,0,0,0.06)]"
+            ? "bg-white shadow-[0_0_0_4px_rgba(22,21,19,0.08),0_1px_2px_rgba(0,0,0,0.06)] dark:bg-black dark:shadow-[0_0_0_4px_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.4)]"
             : filled
-              ? // Done: pure white with a thin stroke, so a filled field reads as complete.
-                "bg-white shadow-[0_0_0_1.5px_rgba(36,36,35,0.3)]"
-              : "bg-[#242423]/[0.045] hover:bg-[#242423]/[0.07]",
+              ? // Done: pure white / black with a thin stroke, so a filled field reads as complete.
+                "bg-white shadow-[0_0_0_1.5px_rgba(22,21,19,0.3)] dark:bg-black dark:shadow-[0_0_0_1.5px_rgba(255,255,255,0.25)]"
+              : "bg-[#161513]/[0.045] hover:bg-[#161513]/[0.07] dark:bg-black/60 dark:hover:bg-black/80",
           error && !invalid && "shadow-[0_0_0_2px_rgba(214,69,69,0.55)]",
           invalid && "shadow-[0_0_0_1px_rgba(214,69,69,0.3)]",
         )}
@@ -1803,7 +1833,7 @@ function Field({
         <span
           className={cn(
             "grid shrink-0 transition-colors duration-200",
-            focus ? "text-[#242423]" : "text-zinc-400",
+            focus ? "text-[#161513] dark:text-white" : "text-zinc-400 dark:text-[#A1A1A1]",
           )}
         >
           <Icon className="size-[18px]" active={focus} />
@@ -1813,6 +1843,7 @@ function Field({
           id={id}
           type={type}
           value={value}
+          placeholder={placeholder}
           autoComplete={autoComplete}
           spellCheck={false}
           aria-invalid={!!error || !!invalid || undefined}
@@ -1822,7 +1853,7 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
-          className="h-full min-w-0 flex-1 bg-transparent text-base sm:text-sm text-[#242423] outline-none placeholder:text-zinc-400"
+          className="h-full min-w-0 flex-1 bg-transparent text-base sm:text-sm text-[#161513] outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-[#A1A1A1]/60"
         />
         {invalid && !error && (
           <span id={`${id}-hint`} className="sr-only">
@@ -2008,7 +2039,7 @@ function SocialButton({
       whileHover={still ? undefined : { y: -2 }}
       whileTap={still ? undefined : { scale: 0.95, y: 0 }}
       transition={{ type: "spring", stiffness: 500, damping: 28 }}
-      className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#242423]/[0.045] text-sm font-medium text-[#242423] outline-none transition-[background-color,box-shadow] duration-200 hover:bg-white hover:shadow-[0_0_0_1px_rgba(36,36,35,0.08),0_6px_16px_-8px_rgba(0,0,0,0.25)] disabled:cursor-default focus-visible:ring-2 focus-visible:ring-zinc-400"
+      className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#161513]/[0.045] text-sm font-medium text-[#161513] outline-none transition-[background-color,box-shadow] duration-200 hover:bg-white hover:shadow-[0_0_0_1px_rgba(22,21,19,0.08),0_6px_16px_-8px_rgba(0,0,0,0.25)] disabled:cursor-default focus-visible:ring-2 focus-visible:ring-zinc-400 dark:bg-black/60 dark:text-white dark:ring-1 dark:ring-white/[0.1] dark:hover:bg-[#1f1f1f] dark:hover:shadow-none"
     >
       <AnimatePresence mode="popLayout" initial={false}>
         {busy ? (
@@ -2017,9 +2048,9 @@ function SocialButton({
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.5, opacity: 0 }}
-            className="grid text-zinc-500"
+            className="grid text-[#161513] dark:text-white"
           >
-            <LoaderCircleIcon className="size-[18px]" active />
+            <LiquidDots size="xs" className="text-current dark:text-current" />
           </motion.span>
         ) : (
           <motion.span
@@ -2058,6 +2089,9 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
       onSocial,
       onForgotPassword,
       logo,
+      providers = ["google", "apple", "github"],
+      onEmailChange,
+      notice,
       className,
     },
     ref,
@@ -2074,12 +2108,12 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
     const dir = signup ? 1 : -1;
     const copy = COPY[mode];
 
-    const [name, setName] = React.useState("");
+    const [roomNo, setRoomNo] = React.useState("");
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
     const [show, setShow] = React.useState(false);
     const [errors, setErrors] = React.useState<{
-      name?: string;
+      roomNo?: string;
       email?: string;
       password?: string;
       form?: string;
@@ -2091,7 +2125,7 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
     const [ctaHover, setCtaHover] = React.useState(false);
     const [turns, setTurns] = React.useState(0);
     const [logoHover, setLogoHover] = React.useState(false);
-    const nameRef = React.useRef<HTMLInputElement>(null);
+    const roomRef = React.useRef<HTMLInputElement>(null);
 
     const switchMode = () => {
       const next: AuthMode = signup ? "signin" : "signup";
@@ -2105,9 +2139,10 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
 
     // Clear a field's error as soon as it is edited.
     const edit =
-      (key: "name" | "email" | "password", set: (v: string) => void) =>
+      (key: "roomNo" | "email" | "password", set: (v: string) => void) =>
       (v: string) => {
         set(v);
+        if (key === "email") onEmailChange?.(v);
         if (errors[key] || errors.form)
           setErrors((e) => ({ ...e, [key]: undefined, form: undefined }));
       };
@@ -2127,7 +2162,8 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
       e.preventDefault();
       if (status !== "idle") return;
       const next: typeof errors = {};
-      if (signup && !name.trim()) next.name = "Tell us what to call you.";
+      if (signup && !roomNo.trim())
+        next.roomNo = "Enter your hostel room number.";
       if (!emailOk)
         next.email = email
           ? "That email doesn't look right."
@@ -2146,7 +2182,7 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
           mode,
           email: email.trim(),
           password,
-          ...(signup ? { name: name.trim() } : {}),
+          ...(signup ? { roomNo: roomNo.trim() } : {}),
         };
         if (onSubmit) await onSubmit(details);
         else await wait(1200);
@@ -2176,7 +2212,7 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
         animate={seen || still ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.55, ease: GLIDE }}
         className={cn(
-          "w-[380px] max-w-full rounded-[32px] bg-white p-6 text-[#242423] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)]",
+          "w-[380px] max-w-full rounded-[32px] bg-white p-6 text-[#161513] ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] dark:bg-[#171717] dark:text-white dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]",
           className,
         )}
       >
@@ -2201,7 +2237,7 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
           <h3 className="mt-5 text-2xl font-semibold tracking-tight">
             <Roll dir={dir}>{copy.title}</Roll>
           </h3>
-          <p className="mt-1.5 text-sm text-zinc-500">
+          <p className="mt-1.5 text-sm text-[#57544D] dark:text-[#A1A1A1]">
             <Roll dir={dir}>{copy.sub}</Roll>
           </p>
         </div>
@@ -2215,23 +2251,25 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
         >
           <Reveal show={signup}>
             <Field
-              id={`${id}-name`}
-              label="Name"
+              id={`${id}-room`}
+              label="Room No."
               type="text"
-              value={name}
-              onChange={edit("name", setName)}
-              icon={UserIcon}
-              autoComplete="name"
-              error={errors.name}
-              valid={name.trim().length > 1}
+              placeholder="e.g. 210"
+              value={roomNo}
+              onChange={edit("roomNo", setRoomNo)}
+              icon={RoomDoorIcon}
+              autoComplete="off"
+              error={errors.roomNo}
+              valid={roomNo.trim().length > 0}
               shake={shake}
-              inputRef={nameRef}
+              inputRef={roomRef}
             />
           </Reveal>
           <Field
             id={`${id}-email`}
             label="Email"
             type="email"
+            placeholder="e.g. aarav_24cs001@dtu.ac.in"
             value={email}
             onChange={edit("email", setEmail)}
             icon={AtSignIcon}
@@ -2258,7 +2296,7 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
                 aria-pressed={show}
                 onClick={() => setShow((s) => !s)}
                 whileTap={still ? undefined : { scale: 0.85 }}
-                className="-mr-1.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-zinc-400 outline-none transition-colors hover:bg-[#242423]/[0.06] hover:text-[#242423] focus-visible:ring-2 focus-visible:ring-zinc-400"
+                className="-mr-1.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-zinc-400 outline-none transition-colors hover:bg-[#161513]/[0.06] hover:text-[#161513] focus-visible:ring-2 focus-visible:ring-zinc-400 dark:text-[#A1A1A1] dark:hover:bg-white/[0.08] dark:hover:text-white"
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
@@ -2290,7 +2328,7 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
                 {[1, 2, 3, 4].map((n) => (
                   <span
                     key={n}
-                    className="h-1 flex-1 overflow-hidden rounded-full bg-[#242423]/[0.07]"
+                    className="h-1 flex-1 overflow-hidden rounded-full bg-[#161513]/[0.07] dark:bg-white/[0.1]"
                   >
                     <motion.span
                       className="block h-full origin-left rounded-full"
@@ -2327,13 +2365,28 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
               <button
                 type="button"
                 onClick={() => onForgotPassword?.(email)}
-                className="group/f relative cursor-pointer rounded-md text-xs font-medium text-zinc-500 outline-none transition-colors hover:text-[#242423] focus-visible:ring-2 focus-visible:ring-zinc-400"
+                className="group/f relative cursor-pointer rounded-md text-xs font-medium text-[#57544D] outline-none transition-colors hover:text-[#161513] focus-visible:ring-2 focus-visible:ring-zinc-400 dark:text-[#A1A1A1] dark:hover:text-white"
               >
                 Forgot password?
-                <span className="absolute inset-x-0 -bottom-0.5 h-px origin-right scale-x-0 bg-[#242423] transition-transform duration-300 ease-out group-hover/f:origin-left group-hover/f:scale-x-100" />
+                <span className="absolute inset-x-0 -bottom-0.5 h-px origin-right scale-x-0 bg-[#161513] transition-transform duration-300 ease-out group-hover/f:origin-left group-hover/f:scale-x-100 dark:bg-white" />
               </button>
             </div>
           </Reveal>
+
+          <AnimatePresence initial={false}>
+            {notice && !errors.form && (
+              <motion.p
+                role="status"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden px-1 text-xs"
+                style={{ color: GOOD }}
+              >
+                <span className="block pt-3">{notice}</span>
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <AnimatePresence initial={false}>
             {errors.form && (
@@ -2356,10 +2409,13 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
             onPointerEnter={() => setCtaHover(true)}
             onPointerLeave={() => setCtaHover(false)}
             whileTap={still || status !== "idle" ? undefined : { scale: 0.97 }}
-            animate={{ backgroundColor: status === "done" ? GOOD : INK }}
-            transition={{ duration: 0.3 }}
             aria-busy={status === "busy"}
-            className="relative mt-5 flex h-12 w-full cursor-pointer items-center justify-center overflow-hidden rounded-full text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2"
+            className={cn(
+              "relative mt-5 flex h-12 w-full cursor-pointer items-center justify-center overflow-hidden rounded-full text-sm font-medium outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2",
+              status === "done"
+                ? "bg-[#269a5a] text-white"
+                : "bg-[#161513] text-white dark:bg-white dark:text-black",
+            )}
           >
             {/* While it works: a soft light sweeps across the button again and again. */}
             <AnimatePresence>
@@ -2445,28 +2501,11 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
                 )}
                 {status === "busy" && (
                   <>
-                    <LoaderCircleIcon className="size-4" active />
+                    <LiquidDots
+                      size="xs"
+                      className="text-current dark:text-current"
+                    />
                     <span className="relative">{copy.busy}</span>
-                    {/* Three dots wave after the words. */}
-                    <span className="-ml-1.5 flex items-end gap-[3px] pb-[3px]">
-                      {[0, 1, 2].map((i) => (
-                        <motion.span
-                          key={i}
-                          className="size-[3px] rounded-full bg-white"
-                          animate={
-                            still
-                              ? undefined
-                              : { y: [0, -3, 0], opacity: [0.4, 1, 0.4] }
-                          }
-                          transition={{
-                            duration: 0.9,
-                            repeat: Infinity,
-                            delay: i * 0.15,
-                            ease: "easeInOut",
-                          }}
-                        />
-                      ))}
-                    </span>
                   </>
                 )}
                 {status === "done" && (
@@ -2497,23 +2536,23 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
         </form>
 
         {/* Or */}
-        <div className="mt-6 flex items-center gap-3 text-xs text-zinc-400">
+        <div className="mt-6 flex items-center gap-3 text-xs text-[#57544D]/70 dark:text-[#A1A1A1]/70">
           <motion.span
-            className="h-px flex-1 origin-right bg-[#242423]/[0.08]"
+            className="h-px flex-1 origin-right bg-[#161513]/[0.08] dark:bg-white/[0.1]"
             initial={still ? false : { scaleX: 0 }}
             animate={seen || still ? { scaleX: 1 } : undefined}
             transition={{ duration: 0.6, ease: GLIDE, delay: 0.3 }}
           />
           or continue with
           <motion.span
-            className="h-px flex-1 origin-left bg-[#242423]/[0.08]"
+            className="h-px flex-1 origin-left bg-[#161513]/[0.08] dark:bg-white/[0.1]"
             initial={still ? false : { scaleX: 0 }}
             animate={seen || still ? { scaleX: 1 } : undefined}
             transition={{ duration: 0.6, ease: GLIDE, delay: 0.3 }}
           />
         </div>
         <div className="mt-4 flex gap-2">
-          {PROVIDERS.map((p) => (
+          {PROVIDERS.filter((p) => providers.includes(p.id)).map((p) => (
             <SocialButton
               key={p.id}
               provider={p.id}
@@ -2525,12 +2564,12 @@ export const AuthCard = React.forwardRef<HTMLDivElement, AuthCardProps>(
         </div>
 
         {/* Switch modes */}
-        <p className="mt-6 flex items-center justify-center gap-1.5 text-sm text-zinc-500">
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-sm text-[#57544D] dark:text-[#A1A1A1]">
           <Roll dir={dir}>{copy.ask}</Roll>
           <button
             type="button"
             onClick={switchMode}
-            className="cursor-pointer rounded-md font-medium text-[#242423] outline-none transition-opacity hover:opacity-60 focus-visible:ring-2 focus-visible:ring-zinc-400"
+            className="cursor-pointer rounded-md font-medium text-[#161513] outline-none transition-opacity hover:opacity-60 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:text-white"
           >
             <Roll dir={dir}>{copy.flip}</Roll>
           </button>

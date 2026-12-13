@@ -39,6 +39,10 @@ export function Hero() {
               duration={0.55}
               blur={10}
               delay={0.04}
+              pieceClassName={[
+                "pb-[0.06em] -mb-[0.06em] dark:bg-[linear-gradient(155deg,#ffffff_18%,#ededed_65%,#e4e4e4_100%)] dark:bg-clip-text dark:text-transparent",
+                "pb-[0.06em] -mb-[0.06em] dark:bg-[linear-gradient(155deg,#efefef_0%,#dbdbdb_55%,#c4c4c4_100%)] dark:bg-clip-text dark:text-transparent",
+              ]}
             />
             <br />
             <BlurText
@@ -50,6 +54,10 @@ export function Hero() {
               duration={0.55}
               blur={10}
               delay={0.2}
+              pieceClassName={[
+                "pb-[0.06em] -mb-[0.06em] dark:bg-[linear-gradient(155deg,#f4f4f4_0%,#dcdcdc_55%,#bdbdbd_100%)] dark:bg-clip-text dark:text-transparent",
+                "pb-[0.06em] -mb-[0.06em] dark:bg-[linear-gradient(155deg,#cfcfcf_0%,#a3a3a3_55%,#767676_100%)] dark:bg-clip-text dark:text-transparent",
+              ]}
             />
           </Heading>
         </div>

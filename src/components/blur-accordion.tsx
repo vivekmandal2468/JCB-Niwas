@@ -14,6 +14,7 @@ import * as React from "react";
 import { type ClassValue, clsx } from "clsx";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useVelocity } from "motion/react";
 import { twMerge } from "tailwind-merge";
+import { playCue } from "@/lib/sound";
 
 // cn(): merges Tailwind classes, later ones win.
 /** Merge Tailwind classes, letting later classes win conflicts. */
@@ -229,6 +230,7 @@ export const BlurAccordion = React.forwardRef<HTMLDivElement, BlurAccordionProps
   const toggle = (id: string) => {
     setOpenIds((prev) => {
       const isOpen = prev.includes(id);
+      playCue(isOpen ? "close" : "open", { emphasis: "subtle" });
       const next = isOpen ? prev.filter((x) => x !== id) : multiple ? [...prev, id] : [id];
       onOpenChange?.(next);
       return next;

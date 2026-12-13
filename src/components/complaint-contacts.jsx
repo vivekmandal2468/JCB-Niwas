@@ -14,6 +14,7 @@ import { Heading } from "@/components/heading";
 import { ComplaintContactCard } from "@/components/complaint-contact-card";
 import { DirectoryDetailModal } from "@/components/directory-detail-modal";
 import { MAINTENANCE_CONTACTS } from "@/lib/hostel-data";
+import { playCue } from "@/lib/sound";
 
 const INITIAL_COUNT = 4;
 const EASE = [0.22, 1, 0.36, 1];
@@ -33,6 +34,16 @@ export function ComplaintContacts({ contacts = MAINTENANCE_CONTACTS }) {
 
   const [expanded, setExpanded] = useState(false);
   const [selectedContact, setSelectedContact] = useState(null);
+
+  function openContact(contact) {
+    playCue("open", { emphasis: "subtle" });
+    setSelectedContact(contact);
+  }
+
+  function closeContact() {
+    playCue("close", { emphasis: "subtle" });
+    setSelectedContact(null);
+  }
 
   const innerRef = useRef(null);
   const panelRef = useRef(null);
@@ -107,7 +118,7 @@ export function ComplaintContacts({ contacts = MAINTENANCE_CONTACTS }) {
                   key={contact.id}
                   contact={contact}
                   spanFull={isOddInitial && index === initialContacts.length - 1}
-                  onSelect={setSelectedContact}
+                  onSelect={openContact}
                 />
               ))}
             </div>
@@ -149,7 +160,7 @@ export function ComplaintContacts({ contacts = MAINTENANCE_CONTACTS }) {
                             isOddExtra && index === extraContacts.length - 1
                           }
                           tabIndex={expanded ? 0 : -1}
-                          onSelect={setSelectedContact}
+                          onSelect={openContact}
                         />
                       ))}
                     </div>
@@ -160,7 +171,12 @@ export function ComplaintContacts({ contacts = MAINTENANCE_CONTACTS }) {
                 <button
                   type="button"
                   aria-expanded={expanded}
-                  onClick={() => setExpanded((prev) => !prev)}
+                  onClick={() =>
+                    setExpanded((prev) => {
+                      playCue(prev ? "close" : "open", { emphasis: "subtle" });
+                      return !prev;
+                    })
+                  }
                   className="group flex w-full cursor-pointer items-center justify-center gap-2 border-t border-dashed border-[#161513]/[0.12] bg-white px-4 py-3 text-[13px] font-medium text-[#57544D] transition-colors duration-200 hover:bg-[#F5F5F5] hover:text-[#161513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#161513] dark:border-white/[0.12] dark:bg-black dark:text-[#A1A1A1] dark:hover:bg-[#171717] dark:hover:text-white dark:focus-visible:ring-white/40"
                 >
                   <span>
@@ -193,7 +209,7 @@ export function ComplaintContacts({ contacts = MAINTENANCE_CONTACTS }) {
 
       <DirectoryDetailModal
         person={selectedContact}
-        onClose={() => setSelectedContact(null)}
+        onClose={closeContact}
       />
     </section>
   );

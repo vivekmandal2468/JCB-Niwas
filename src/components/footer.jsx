@@ -12,6 +12,7 @@ import {
 } from "motion/react";
 import { Container } from "@/components/container";
 import { VisitorBadge } from "@/components/visitor-badge";
+import { useDynamicDates } from "@/lib/use-dates";
 
 const EASE = [0.22, 1, 0.36, 1];
 const ROTATE_MS = 8500;
@@ -119,6 +120,7 @@ export function Footer() {
 
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [clock, setClock] = useState(null);
+  const { calendarYear } = useDynamicDates();
 
   const { scrollYProgress } = useScroll({
     target: quoteRef,
@@ -220,7 +222,7 @@ export function Footer() {
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-dashed border-[#161513]/[0.12] pt-6 text-center sm:flex-row sm:text-left dark:border-white/[0.12]">
           <div className="flex flex-col items-center gap-1 sm:items-start">
             <p className="text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
-              &copy; 2026{" "}
+              &copy; {calendarYear}{" "}
               <span className="font-medium text-[#161513] dark:text-white">
                 JCB Niwas
               </span>{" "}
