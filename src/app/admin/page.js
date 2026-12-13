@@ -11,6 +11,7 @@ export const metadata = {
   title: "Admin · JCB Niwas",
   description:
     "Manage JCB Hostel Student Council, Complaint Contacts, Hostel Staff, and Resident roles.",
+  robots: { index: false, follow: false },
 };
 
 const ROLE_WEIGHT = { super_admin: 0, admin: 1, student: 2 };

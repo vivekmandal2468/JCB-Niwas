@@ -1,9 +1,18 @@
 import { LegalPage } from "@/components/legal-page";
+import { OG_IMAGE } from "@/lib/site";
 
 export const metadata = {
   title: "Terms of Service · JCB Niwas",
   description:
     "Usage guidelines for the Sir Jagdish Chandra Bose (JCB) Hostel portal at DTU.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    title: "Terms of Service · JCB Niwas",
+    description:
+      "Usage guidelines for the Sir Jagdish Chandra Bose (JCB) Hostel portal at DTU.",
+    url: "/terms",
+    images: [OG_IMAGE],
+  },
 };
 
 const TERMS_SECTIONS = [

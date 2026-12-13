@@ -5,6 +5,7 @@ import { Loader } from "@/components/loader";
 export const metadata = {
   title: "Create account · JCB Niwas",
   description: "Register with your @dtu.ac.in email for JCB Niwas.",
+  robots: { index: false, follow: false },
 };
 
 export default function SignupPage() {

@@ -22,7 +22,7 @@ export function Hero() {
         };
 
   return (
-    <section className="pt-14 pb-16 sm:pt-20 sm:pb-24">
+    <section className="pt-24 pb-16 sm:pt-20 sm:pb-24">
       <Container>
         <motion.div {...fadeUp(0)} className="flex justify-start">
           <HeroPill badge="DTU" label="J.C. Bose Hostel Portal" />
@@ -93,7 +93,7 @@ export function Hero() {
 
         <motion.div
           {...fadeUp(0.15)}
-          className="mt-11 flex flex-col items-start gap-3.5 sm:mt-12"
+          className="mt-21 flex flex-col items-start gap-3.5 sm:mt-12"
         >
           <Link
             href="/feed"

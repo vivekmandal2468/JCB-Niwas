@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = {
   title: "Profile · JCB Niwas",
   description: "Resident profile, room details, and theme preferences.",
+  robots: { index: false, follow: false },
 };
 
 async function ProfileContent() {

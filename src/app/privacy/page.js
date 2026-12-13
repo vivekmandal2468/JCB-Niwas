@@ -1,9 +1,18 @@
 import { LegalPage } from "@/components/legal-page";
+import { OG_IMAGE } from "@/lib/site";
 
 export const metadata = {
   title: "Privacy Policy · JCB Niwas",
   description:
     "How JCB Niwas handles DTU resident authentication, profile fields, and cookies.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "Privacy Policy · JCB Niwas",
+    description:
+      "How JCB Niwas handles DTU resident authentication, profile fields, and cookies.",
+    url: "/privacy",
+    images: [OG_IMAGE],
+  },
 };
 
 const PRIVACY_SECTIONS = [

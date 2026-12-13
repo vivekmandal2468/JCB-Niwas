@@ -3,6 +3,13 @@ import { Inter, JetBrains_Mono, Caveat } from "next/font/google";
 import { BottomDock } from "@/components/bottom-dock";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { SoundProvider } from "@/components/sound-provider";
+import {
+  OG_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  getSiteUrl,
+} from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,9 +28,53 @@ const caveat = Caveat({
 });
 
 export const metadata = {
-  title: "JCB Niwas — Sir J.C. Bose Hostel, DTU",
-  description:
-    "Faster fixes, zero paperwork. Upload hostel issues, track repair progress, and reach JCB Hostel staff & student council anytime.",
+  metadataBase: new URL(getSiteUrl()),
+  applicationName: SITE_NAME,
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "JCB Niwas",
+    "JCB Hostel DTU",
+    "Sir Jagdish Chandra Bose Hostel",
+    "DTU Hostel",
+    "Delhi Technological University Hostel",
+    "JCB Hostel Directory",
+    "JCB Hostel Student Council",
+    "DTU Maintenance Contacts",
+  ],
+  authors: [{ name: "JCB Niwas" }],
+  creator: "JCB Niwas",
+  publisher: "Sir Jagdish Chandra Bose Hostel, DTU",
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "/",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: [
       {

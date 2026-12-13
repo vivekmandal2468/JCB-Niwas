@@ -2,11 +2,19 @@ import Link from "next/link";
 import { Container } from "@/components/container";
 import { DevelopedByCard } from "@/components/developed-by-card";
 import { Heading } from "@/components/heading";
+import { OG_IMAGE } from "@/lib/site";
 
 export const metadata = {
   title: "Feed · JCB Niwas",
   description:
     "JCB Hostel Problem Feed is arriving in the next update.",
+  alternates: { canonical: "/feed" },
+  openGraph: {
+    title: "Feed · JCB Niwas",
+    description: "JCB Hostel Problem Feed is arriving in the next update.",
+    url: "/feed",
+    images: [OG_IMAGE],
+  },
 };
 
 export default function FeedPage() {

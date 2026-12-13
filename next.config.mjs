@@ -4,6 +4,9 @@ const nextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  images: {
+    unoptimized: true,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

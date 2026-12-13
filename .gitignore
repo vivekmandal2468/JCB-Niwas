@@ -43,4 +43,6 @@ next-env.d.ts
 # local AI / agent tooling
 .gemini/
 Claude outputs/
+/.open-next/
+/.wrangler/
 

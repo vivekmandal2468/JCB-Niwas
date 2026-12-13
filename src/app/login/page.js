@@ -5,6 +5,7 @@ import { Loader } from "@/components/loader";
 export const metadata = {
   title: "Sign in · JCB Niwas",
   description: "Sign in with your @dtu.ac.in account to access JCB Niwas.",
+  robots: { index: false, follow: false },
 };
 
 export default function LoginPage() {
