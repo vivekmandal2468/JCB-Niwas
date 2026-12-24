@@ -9,6 +9,7 @@ import { CommunityOrbit } from "@/components/community-orbit";
 import { FaqSection } from "@/components/faq-section";
 import { Footer } from "@/components/footer";
 import { getDirectoryData } from "@/lib/directory";
+import { getWhatsappCommunityUrl } from "@/lib/settings";
 import {
   OG_IMAGE,
   SITE_DESCRIPTION,
@@ -16,6 +17,8 @@ import {
   SITE_TITLE,
   getSiteUrl,
 } from "@/lib/site";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   alternates: {
@@ -65,6 +68,11 @@ function DirectoryFallbackSections() {
   );
 }
 
+async function LiveCommunityOrbit() {
+  const inviteUrl = await getWhatsappCommunityUrl();
+  return <CommunityOrbit inviteUrl={inviteUrl} />;
+}
+
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
@@ -79,7 +87,9 @@ export default function Home() {
         <Suspense fallback={<DirectoryFallbackSections />}>
           <LiveDirectorySections />
         </Suspense>
-        <CommunityOrbit />
+        <Suspense fallback={<CommunityOrbit />}>
+          <LiveCommunityOrbit />
+        </Suspense>
         <FaqSection />
       </main>
       <Footer />

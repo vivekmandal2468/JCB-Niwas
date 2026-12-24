@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Temporarily leave "/feed" public while it shows the "Coming in the next update" notice;
-// add "/feed" back here when the 8th-Semester Problem Feed launches.
-const PROTECTED_PREFIXES = ["/profile", "/admin"];
+const PROTECTED_PREFIXES = ["/feed", "/profile", "/admin"];
 const AUTH_PREFIXES = ["/login", "/signup"];
 
 function isProtectedPath(pathname) {
@@ -59,10 +57,13 @@ export async function proxy(request) {
   const { pathname, search } = request.nextUrl;
 
   if (!user && isProtectedPath(pathname)) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(loginUrl);
+    const authUrl = request.nextUrl.clone();
+    authUrl.pathname =
+      pathname === "/admin" || pathname.startsWith("/admin/")
+        ? "/login"
+        : "/signup";
+    authUrl.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(authUrl);
   }
 
   if (user && isAuthPath(pathname)) {

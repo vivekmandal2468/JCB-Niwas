@@ -7,7 +7,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
 import { LiquidDots } from "@/components/loader";
+import { getTicketPhotoUrl } from "@/lib/image-compress";
 import { playCue } from "@/lib/sound";
+import { getTicketCategoryLabel, getTicketFloorLabel } from "@/lib/tickets";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -16,6 +18,8 @@ const TABS = [
   { id: "maintenance", label: "Complaint Contacts" },
   { id: "staff", label: "Hostel Staff" },
   { id: "residents", label: "Residents & Details" },
+  { id: "community", label: "Community Link" },
+  { id: "reported", label: "Reported", superAdminOnly: true },
 ];
 
 const ROLE_STYLES = {
@@ -112,6 +116,8 @@ export function AdminPortal({
   initialTableError,
   initialResidents,
   initialAllowlist = [],
+  initialWhatsappUrl = "",
+  initialReports = [],
 }) {
   const router = useRouter();
   const reduced = !!useReducedMotion();
@@ -146,6 +152,19 @@ export function AdminPortal({
   const [allowNote, setAllowNote] = useState("");
   const [allowBusy, setAllowBusy] = useState(false);
 
+  // Community WhatsApp Link States (Admin & Super Admin)
+  const [whatsappUrl, setWhatsappUrl] = useState(initialWhatsappUrl);
+  const [whatsappBusy, setWhatsappBusy] = useState(false);
+
+  // Reported Posts States (Super Admin)
+  const [reportedItems, setReportedItems] = useState(initialReports);
+  const [busyReportTicketId, setBusyReportTicketId] = useState(null);
+
+  const visibleTabs = useMemo(
+    () => TABS.filter((t) => !t.superAdminOnly || isSuperAdmin),
+    [isSuperAdmin],
+  );
+
   const tabCounts = useMemo(() => {
     return {
       council: contacts.filter((c) => c.category === "STUDENT_COUNCIL").length,
@@ -154,8 +173,10 @@ export function AdminPortal({
         (c) => c.category === "ATTENDANT" || c.category === "ADMINISTRATION",
       ).length,
       residents: residents.length,
+      community: whatsappUrl ? 1 : 0,
+      reported: reportedItems.length,
     };
-  }, [contacts, residents]);
+  }, [contacts, residents, whatsappUrl, reportedItems]);
 
   const visibleContacts = useMemo(() => {
     const filterFn =
@@ -410,6 +431,75 @@ export function AdminPortal({
     }
   }
 
+  async function handleSaveWhatsappUrl(e) {
+    e.preventDefault();
+    if (whatsappBusy) return;
+    setWhatsappBusy(true);
+    setBanner(null);
+
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ whatsapp_community_url: whatsappUrl.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || "Could not update WhatsApp link.");
+      }
+
+      setWhatsappUrl(data.url);
+      notifyBanner(
+        "success",
+        "Official WhatsApp Community link updated — Home Page refreshed.",
+      );
+      router.refresh();
+    } catch (err) {
+      notifyBanner(
+        "error",
+        err instanceof Error ? err.message : "Could not update WhatsApp link.",
+      );
+    } finally {
+      setWhatsappBusy(false);
+    }
+  }
+
+  async function handleReportAction(ticketId, action) {
+    if (busyReportTicketId) return;
+    setBusyReportTicketId(ticketId);
+    setBanner(null);
+
+    try {
+      const res = await fetch("/api/admin/reports", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticketId, action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || "Moderation action failed.");
+      }
+
+      setReportedItems((prev) =>
+        prev.filter((item) => item.ticket.id !== ticketId),
+      );
+      notifyBanner(
+        "success",
+        action === "delete_ticket"
+          ? "Reported post deleted."
+          : "Reports dismissed.",
+        action === "delete_ticket" ? "close" : "success",
+      );
+    } catch (err) {
+      notifyBanner(
+        "error",
+        err instanceof Error ? err.message : "Moderation action failed.",
+      );
+    } finally {
+      setBusyReportTicketId(null);
+    }
+  }
+
   return (
     <section className="flex flex-1 flex-col py-8 pb-32 sm:py-12 sm:pb-36">
       <Container>
@@ -487,7 +577,7 @@ export function AdminPortal({
 
         {/* Segmented Tabs */}
         <div className="mt-6 flex flex-wrap gap-1.5 rounded-2xl bg-[#F5F5F5] p-1.5 ring-1 ring-inset ring-[#161513]/[0.06] dark:bg-[#171717] dark:ring-white/[0.08]">
-          {TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
               <button
@@ -548,7 +638,9 @@ export function AdminPortal({
         </AnimatePresence>
 
         {/* DIRECTORY TABS (Student Council / Complaint Contacts / Hostel Staff) */}
-        {activeTab !== "residents" && (
+        {(activeTab === "council" ||
+          activeTab === "maintenance" ||
+          activeTab === "staff") && (
           <div className="mt-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
@@ -1042,6 +1134,158 @@ export function AdminPortal({
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* COMMUNITY WHATSAPP LINK TAB (Admin & Super Admin) */}
+        {activeTab === "community" && (
+          <div className="mt-6 rounded-2xl bg-[#F5F5F5] p-5 ring-1 ring-[#161513]/[0.08] dark:bg-[#171717] dark:ring-white/[0.1]">
+            <h2 className="text-[15px] font-semibold text-[#161513] dark:text-white">
+              Official WhatsApp Community Invite Link
+            </h2>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-[#57544D] dark:text-[#A1A1A1]">
+              Updating this link changes the &ldquo;Join the Community&rdquo;
+              card on the Home Page for the current academic year.
+            </p>
+
+            <form onSubmit={handleSaveWhatsappUrl} className="mt-4 space-y-3">
+              <div>
+                <label
+                  htmlFor="whatsapp-community-url"
+                  className="mb-1 block px-1 text-[11px] font-medium text-[#57544D] dark:text-[#A1A1A1]"
+                >
+                  WhatsApp Invite URL
+                </label>
+                <input
+                  id="whatsapp-community-url"
+                  type="url"
+                  required
+                  value={whatsappUrl}
+                  onChange={(e) => setWhatsappUrl(e.target.value)}
+                  placeholder="https://chat.whatsapp.com/..."
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[11.5px] text-[#57544D] underline hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
+                  >
+                    Test current link ↗
+                  </a>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={whatsappBusy}
+                  className="ml-auto inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#161513] px-4 text-[12.5px] font-medium text-white hover:opacity-90 disabled:cursor-wait dark:bg-white dark:text-black"
+                >
+                  {whatsappBusy ? (
+                    <LiquidDots size="xs" className="text-current" />
+                  ) : (
+                    "Save Community Link"
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* REPORTED POSTS TAB (Super Admin Only) */}
+        {activeTab === "reported" && isSuperAdmin && (
+          <div className="mt-6 space-y-3">
+            {reportedItems.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#161513]/[0.12] py-12 text-center text-[13px] text-[#57544D] dark:border-white/[0.12] dark:text-[#A1A1A1]">
+                No pending reported posts right now.
+              </div>
+            ) : (
+              reportedItems.map(({ ticket, reports }) => {
+                const isBusy = busyReportTicketId === ticket.id;
+                const photoUrl = getTicketPhotoUrl(ticket.photo_path);
+
+                return (
+                  <div
+                    key={ticket.id}
+                    className="rounded-2xl bg-white p-4 ring-1 ring-[#161513]/[0.08] dark:bg-[#171717] dark:ring-white/[0.1]"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <span className="inline-flex items-center rounded-full bg-[#E5484D]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#B4232C] dark:bg-[#E5484D]/15 dark:text-[#ff9da0]">
+                          {reports.length}{" "}
+                          {reports.length === 1 ? "report" : "reports"}
+                        </span>
+                        <h3 className="mt-2 text-[15px] font-semibold text-[#161513] dark:text-white">
+                          {ticket.title}
+                        </h3>
+                        <p className="mt-0.5 font-mono text-[11px] text-[#57544D] dark:text-[#A1A1A1]">
+                          By {ticket.author?.full_name || "Resident"} (
+                          {ticket.author?.roll_no || "DTU"}) ·{" "}
+                          {getTicketFloorLabel(ticket.floor)} ·{" "}
+                          {getTicketCategoryLabel(ticket.category)}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleReportAction(ticket.id, "dismiss")
+                          }
+                          className="inline-flex h-8 cursor-pointer items-center rounded-full px-3.5 text-[12px] font-medium text-[#57544D] ring-1 ring-inset ring-[#161513]/12 hover:text-[#161513] dark:text-[#A1A1A1] dark:ring-white/15 dark:hover:text-white"
+                        >
+                          Dismiss
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            handleReportAction(ticket.id, "delete_ticket")
+                          }
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#E5484D] px-3.5 text-[12px] font-medium text-white hover:opacity-90 disabled:cursor-wait"
+                        >
+                          {isBusy ? (
+                            <LiquidDots size="xs" className="text-white" />
+                          ) : (
+                            "Delete Post"
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="mt-2 text-[13px] text-[#242423] dark:text-[#FAFAFA]/85">
+                      {ticket.description}
+                    </p>
+
+                    {photoUrl && (
+                      <img
+                        src={photoUrl}
+                        alt={ticket.title}
+                        className="mt-2.5 max-h-48 w-full rounded-xl object-cover ring-1 ring-[#161513]/[0.08] dark:ring-white/[0.1]"
+                      />
+                    )}
+
+                    <div className="mt-3 space-y-1.5 rounded-xl bg-[#F5F5F5] p-3 dark:bg-black/50">
+                      {reports.map((rep) => (
+                        <div
+                          key={rep.id}
+                          className="text-[12px] text-[#57544D] dark:text-[#A1A1A1]"
+                        >
+                          <span className="font-medium text-[#161513] dark:text-white">
+                            {rep.reporter?.full_name || "Resident"}:
+                          </span>{" "}
+                          {rep.reason}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
       </Container>

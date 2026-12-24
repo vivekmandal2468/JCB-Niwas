@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Loader } from "@/components/loader";
 import { ProfilePortal } from "@/components/profile-portal";
@@ -14,17 +13,13 @@ export const metadata = {
 };
 
 async function ProfileContent() {
-  // With cacheComponents + partialPrefetching, Supabase's internal Date.now() check
-  // runs after cookies() unless we opt this Suspense branch out of runtime prefetching.
-  await io();
-
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login?next=/profile");
+    redirect("/signup?next=/profile");
   }
 
   let { data: profile } = await supabase

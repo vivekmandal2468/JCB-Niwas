@@ -1,4 +1,4 @@
-import { cacheTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   DIRECTORY_CONTACTS,
@@ -65,32 +65,33 @@ export async function fetchDirectoryContactsUncached() {
 
 /**
  * Cached live directory loader for the public Home Page (`/`).
- * Invalidated immediately on any Admin/Super Admin edit via revalidateTag.
+ * Invalidated on Admin/Super Admin edits via revalidateTag / revalidatePath.
  */
-export async function getDirectoryData() {
-  "use cache";
-  cacheTag(DIRECTORY_CACHE_TAG);
+export const getDirectoryData = unstable_cache(
+  async () => {
+    const { contacts, tableReady } = await fetchDirectoryContactsUncached();
+    if (!tableReady || contacts.length === 0) {
+      return {
+        studentCouncil: STUDENT_COUNCIL,
+        maintenanceContacts: MAINTENANCE_CONTACTS,
+        hostelStaff: HOSTEL_STAFF,
+        source: "fallback",
+      };
+    }
 
-  const { contacts, tableReady } = await fetchDirectoryContactsUncached();
-  if (!tableReady || contacts.length === 0) {
+    const grouped = groupDirectoryContacts(contacts);
     return {
-      studentCouncil: STUDENT_COUNCIL,
-      maintenanceContacts: MAINTENANCE_CONTACTS,
-      hostelStaff: HOSTEL_STAFF,
-      source: "fallback",
+      studentCouncil:
+        grouped.studentCouncil.length > 0 ? grouped.studentCouncil : STUDENT_COUNCIL,
+      maintenanceContacts:
+        grouped.maintenanceContacts.length > 0
+          ? grouped.maintenanceContacts
+          : MAINTENANCE_CONTACTS,
+      hostelStaff:
+        grouped.hostelStaff.length > 0 ? grouped.hostelStaff : HOSTEL_STAFF,
+      source: "supabase",
     };
-  }
-
-  const grouped = groupDirectoryContacts(contacts);
-  return {
-    studentCouncil:
-      grouped.studentCouncil.length > 0 ? grouped.studentCouncil : STUDENT_COUNCIL,
-    maintenanceContacts:
-      grouped.maintenanceContacts.length > 0
-        ? grouped.maintenanceContacts
-        : MAINTENANCE_CONTACTS,
-    hostelStaff:
-      grouped.hostelStaff.length > 0 ? grouped.hostelStaff : HOSTEL_STAFF,
-    source: "supabase",
-  };
-}
+  },
+  [DIRECTORY_CACHE_TAG],
+  { tags: [DIRECTORY_CACHE_TAG], revalidate: 60 },
+);

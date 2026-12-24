@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { AdminPortal } from "@/components/admin-portal";
 import { Loader } from "@/components/loader";
 import { fetchDirectoryContactsUncached } from "@/lib/directory";
+import { fetchWhatsappCommunityUrlUncached } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaffProfile } from "@/lib/supabase/auth-access";
+import { fetchPendingReportsGrouped } from "@/lib/supabase/tickets";
 
 export const metadata = {
   title: "Admin · JCB Niwas",
@@ -17,9 +18,6 @@ export const metadata = {
 const ROLE_WEIGHT = { super_admin: 0, admin: 1, student: 2 };
 
 async function AdminContent() {
-  // With cacheComponents + partialPrefetching, opt this auth-gated branch out of prerender.
-  await io();
-
   const gate = await requireStaffProfile("admin");
   if (!gate.ok) {
     if (gate.status === 401) {
@@ -29,7 +27,13 @@ async function AdminContent() {
   }
 
   const admin = createAdminClient();
-  const [directoryResult, residentsResult, allowlistResult] = await Promise.all([
+  const [
+    directoryResult,
+    residentsResult,
+    allowlistResult,
+    whatsappResult,
+    reportsResult,
+  ] = await Promise.all([
     fetchDirectoryContactsUncached(),
     admin
       .from("profiles")
@@ -43,6 +47,10 @@ async function AdminContent() {
           .select("email, role, note, created_at")
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
+    fetchWhatsappCommunityUrlUncached(),
+    gate.profile.role === "super_admin"
+      ? fetchPendingReportsGrouped()
+      : Promise.resolve([]),
   ]);
 
   const sortedResidents = [...(residentsResult.data ?? [])].sort(
@@ -57,6 +65,8 @@ async function AdminContent() {
       initialTableError={directoryResult.tableError}
       initialResidents={sortedResidents}
       initialAllowlist={allowlistResult.data ?? []}
+      initialWhatsappUrl={whatsappResult.url}
+      initialReports={reportsResult}
     />
   );
 }
