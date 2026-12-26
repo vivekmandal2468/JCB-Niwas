@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { fetchActiveAnnouncements } from "@/app/api/announcements/route";
 import { AdminPortal } from "@/components/admin-portal";
 import { Loader } from "@/components/loader";
 import { fetchDirectoryContactsUncached } from "@/lib/directory";
 import { fetchWhatsappCommunityUrlUncached } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaffProfile } from "@/lib/supabase/auth-access";
+import { getCleanupOverview } from "@/lib/supabase/cleanup";
 import { fetchPendingReportsGrouped } from "@/lib/supabase/tickets";
 
 export const metadata = {
@@ -33,6 +35,9 @@ async function AdminContent() {
     allowlistResult,
     whatsappResult,
     reportsResult,
+    cleanupOverview,
+    feedbackResult,
+    announcementsResult,
   ] = await Promise.all([
     fetchDirectoryContactsUncached(),
     admin
@@ -44,18 +49,40 @@ async function AdminContent() {
     gate.profile.role === "super_admin"
       ? admin
           .from("admin_allowlist")
-          .select("email, role, note, created_at")
-          .order("created_at", { ascending: false })
+          .select("email, role")
+          .order("email", { ascending: true })
       : Promise.resolve({ data: [] }),
     fetchWhatsappCommunityUrlUncached(),
+    fetchPendingReportsGrouped(),
     gate.profile.role === "super_admin"
-      ? fetchPendingReportsGrouped()
-      : Promise.resolve([]),
+      ? getCleanupOverview(admin).catch(() => null)
+      : Promise.resolve(null),
+    gate.profile.role === "super_admin"
+      ? admin
+          .from("feature_requests")
+          .select(
+            `
+            id,
+            category,
+            message,
+            status,
+            created_at,
+            author:profiles!feature_requests_author_id_fkey(id, full_name, email, roll_no, room_no)
+          `,
+          )
+          .order("created_at", { ascending: false })
+          .limit(100)
+      : Promise.resolve({ data: [], error: null }),
+    fetchActiveAnnouncements(admin).catch(() => ({
+      tableReady: false,
+      announcements: [],
+    })),
   ]);
 
   const sortedResidents = [...(residentsResult.data ?? [])].sort(
     (a, b) => (ROLE_WEIGHT[a.role] ?? 9) - (ROLE_WEIGHT[b.role] ?? 9),
   );
+  const feedbackReady = !feedbackResult?.error;
 
   return (
     <AdminPortal
@@ -67,6 +94,11 @@ async function AdminContent() {
       initialAllowlist={allowlistResult.data ?? []}
       initialWhatsappUrl={whatsappResult.url}
       initialReports={reportsResult}
+      initialCleanupOverview={cleanupOverview}
+      initialFeedbackItems={feedbackReady ? (feedbackResult.data ?? []) : []}
+      initialFeedbackReady={feedbackReady}
+      initialAnnouncements={announcementsResult?.announcements ?? []}
+      initialAnnouncementsReady={announcementsResult?.tableReady !== false}
     />
   );
 }

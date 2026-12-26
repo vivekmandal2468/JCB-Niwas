@@ -2333,7 +2333,9 @@ export type ProfileIcon =
   | "heart"
   | "pin"
   | "bell"
-  | "clock";
+  | "clock"
+  | "tea"
+  | "feedback";
 
 export interface ProfileMenuItem {
   label: string;
@@ -2341,6 +2343,8 @@ export interface ProfileMenuItem {
   icon: ProfileIcon;
   /** A small count on the right, like unread messages. */
   badge?: number;
+  /** Optional external URL; renders the row as a new-tab link. */
+  href?: string;
   onSelect?: () => void;
 }
 
@@ -2353,6 +2357,8 @@ export interface ProfileMenuProps {
   signOutBusy?: boolean;
   /** Groups of rows, split by a thin line. Default two groups of three. */
   groups?: ProfileMenuItem[][];
+  /** Optional action rows rendered directly above Log out. */
+  bottomItems?: ProfileMenuItem[];
   theme?: ProfileTheme;
   defaultTheme?: ProfileTheme;
   onThemeChange?: (theme: ProfileTheme) => void;
@@ -2414,7 +2420,78 @@ const ROW_ICONS: Record<
   pin: MapPinIcon,
   bell: BellIcon,
   clock: HistoryIcon,
+  tea: TeaIcon,
+  feedback: FeedbackIcon,
 };
+
+function FeedbackIcon({
+  active,
+  className,
+}: {
+  active?: boolean;
+  className?: string;
+}) {
+  const still = !!useReducedMotion();
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <motion.path
+        d="M8 9h8"
+        animate={active && !still ? { pathLength: [0.4, 1] } : { pathLength: 1 }}
+        transition={{ duration: 0.3 }}
+      />
+      <motion.path
+        d="M8 13h5"
+        animate={active && !still ? { pathLength: [0.3, 1] } : { pathLength: 1 }}
+        transition={{ duration: 0.35, delay: 0.06 }}
+      />
+    </svg>
+  );
+}
+
+function TeaIcon({ active, className }: { active?: boolean; className?: string }) {
+  const still = !!useReducedMotion();
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+      <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+      {[
+        { d: "M6 2v2", delay: 0 },
+        { d: "M10 2v2", delay: 0.08 },
+        { d: "M14 2v2", delay: 0.16 },
+      ].map(({ d, delay }) => (
+        <motion.path
+          key={d}
+          d={d}
+          animate={
+            active && !still
+              ? { y: [0, -1.6, 0], opacity: [0.65, 1, 0.65] }
+              : { y: 0, opacity: 1 }
+          }
+          transition={{ duration: 0.75, delay, ease: "easeInOut" }}
+        />
+      ))}
+    </svg>
+  );
+}
 
 function SoundIcon({ enabled, className }: { enabled: boolean; className?: string }) {
   return (
@@ -2471,6 +2548,7 @@ export const ProfileMenu = React.forwardRef<HTMLDivElement, ProfileMenuProps>(
       subtitle = null,
       signOutBusy = false,
       groups = DEFAULT_GROUPS,
+      bottomItems = [],
       theme: themeProp,
       defaultTheme = "light",
       onThemeChange,
@@ -2515,39 +2593,70 @@ export const ProfileMenu = React.forwardRef<HTMLDivElement, ProfileMenuProps>(
       label: React.ReactNode,
       onSelect?: () => void,
       end?: React.ReactNode,
-    ) => (
-      <motion.button
-        key={key}
-        type="button"
-        role="menuitem"
-        variants={ROW}
-        onPointerEnter={() => setHover(key)}
-        onFocus={() => setHover(key)}
-        onClick={onSelect}
-        whileTap={still ? undefined : { scale: 0.98 }}
-        className="group/row relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-[#161513] outline-none dark:text-white"
-      >
-        {hover === key && (
-          <motion.span
-            layoutId={`${id}-hover`}
-            className="absolute inset-0 rounded-xl bg-[#161513]/[0.05] dark:bg-white/[0.08]"
-            transition={still ? { duration: 0 } : PILL}
-          />
-        )}
-        <span
-          className={cn(
-            "relative grid size-[18px] place-items-center transition-colors duration-200",
-            hover === key
-              ? "text-[#161513] dark:text-white"
-              : "text-[#57544D] dark:text-[#A1A1A1]",
+      href?: string,
+    ) => {
+      const rowClassName =
+        "group/row relative flex h-10 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-[#161513] outline-none dark:text-white";
+      const rowContent = (
+        <>
+          {hover === key && (
+            <motion.span
+              layoutId={`${id}-hover`}
+              className="absolute inset-0 rounded-xl bg-[#161513]/[0.05] dark:bg-white/[0.08]"
+              transition={still ? { duration: 0 } : PILL}
+            />
           )}
+          <span
+            className={cn(
+              "relative grid size-[18px] place-items-center transition-colors duration-200",
+              hover === key
+                ? "text-[#161513] dark:text-white"
+                : "text-[#57544D] dark:text-[#A1A1A1]",
+            )}
+          >
+            {icon}
+          </span>
+          <span className="relative flex-1 truncate">{label}</span>
+          {end}
+        </>
+      );
+
+      if (href) {
+        return (
+          <motion.a
+            key={key}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            role="menuitem"
+            variants={ROW}
+            onPointerEnter={() => setHover(key)}
+            onFocus={() => setHover(key)}
+            onClick={onSelect}
+            whileTap={still ? undefined : { scale: 0.98 }}
+            className={rowClassName}
+          >
+            {rowContent}
+          </motion.a>
+        );
+      }
+
+      return (
+        <motion.button
+          key={key}
+          type="button"
+          role="menuitem"
+          variants={ROW}
+          onPointerEnter={() => setHover(key)}
+          onFocus={() => setHover(key)}
+          onClick={onSelect}
+          whileTap={still ? undefined : { scale: 0.98 }}
+          className={rowClassName}
         >
-          {icon}
-        </span>
-        <span className="relative flex-1 truncate">{label}</span>
-        {end}
-      </motion.button>
-    );
+          {rowContent}
+        </motion.button>
+      );
+    };
 
     const divider = (k: string) => (
       <motion.div
@@ -2598,7 +2707,7 @@ export const ProfileMenu = React.forwardRef<HTMLDivElement, ProfileMenuProps>(
                 className="size-11 rounded-full object-cover ring-1 ring-[#161513]/[0.08] dark:ring-white/15"
               />
             ) : (
-              <span className="grid size-11 place-items-center rounded-full bg-[#161513] font-mono text-xs font-bold text-[#FFDD00] dark:bg-white dark:text-black">
+              <span className="grid size-11 place-items-center rounded-full bg-[#161513] font-mono text-xs font-bold text-[#B8B8FF] dark:bg-white dark:text-black">
                 {getInitials(name)}
               </span>
             )}
@@ -2608,7 +2717,7 @@ export const ProfileMenu = React.forwardRef<HTMLDivElement, ProfileMenuProps>(
             <div className="flex items-center gap-1.5">
               <p className="truncate text-sm font-semibold">{name}</p>
               {roleBadge && (
-                <span className="shrink-0 rounded-full bg-[#FFDD00]/80 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.04em] text-[#161513] dark:bg-[#C084FC]/20 dark:text-[#C084FC]">
+                <span className="shrink-0 rounded-full bg-[#B8B8FF]/45 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.04em] text-[#161513] dark:bg-[#9381FF]/25 dark:text-[#B8B8FF]">
                   {roleBadge}
                 </span>
               )}
@@ -2773,6 +2882,43 @@ export const ProfileMenu = React.forwardRef<HTMLDivElement, ProfileMenuProps>(
           </div>
         </motion.div>
         {divider("d-end")}
+
+        {bottomItems.map((it, bi) => {
+          const key = `bottom-${bi}-${it.label}`;
+          const Icon = ROW_ICONS[it.icon];
+          return row(
+            key,
+            <Icon className="size-[18px]" active={hover === key} />,
+            it.label,
+            it.onSelect,
+            it.badge ? (
+              <motion.span
+                className="relative grid h-5 min-w-5 place-items-center rounded-full bg-[#161513] px-1.5 text-xs font-medium tabular-nums text-white dark:bg-white dark:text-black"
+                animate={{
+                  scale: hover === key && !still ? [1, 1.2, 1] : 1,
+                }}
+                transition={{ duration: 0.35 }}
+              >
+                {it.badge}
+              </motion.span>
+            ) : it.href ? (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="relative size-3.5 text-[#57544D]/65 transition-transform duration-200 group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5 dark:text-[#A1A1A1]/65"
+              >
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            ) : null,
+            it.href,
+          );
+        })}
 
         {row(
           "sign-out",

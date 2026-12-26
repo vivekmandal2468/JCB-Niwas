@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RollerBand, RollerPhoto } from "@/components/cylindrical-roller";
 import { LiquidDots } from "@/components/loader";
 import { TicketTimer } from "@/components/ticket-timer";
 import { getTicketPhotoUrl } from "@/lib/image-compress";
@@ -51,6 +52,7 @@ function StatusPill({ status, reopenCount }) {
  */
 export function TicketCard({
   ticket,
+  showDivider = false,
   viewerId,
   viewerRole,
   busyAction,
@@ -96,44 +98,47 @@ export function TicketCard({
   const photoUrl = getTicketPhotoUrl(ticket.photo_path);
 
   return (
-    <article className="px-4 py-4 transition-colors hover:bg-[#161513]/[0.015] sm:px-5 sm:py-5 dark:hover:bg-white/[0.02]">
-      <div className="flex items-start gap-3">
-        {/* Left Column: Avatar (clickable to view resident profile) */}
-        <button
-          type="button"
-          onClick={() => onOpenAuthor(ticket.author)}
-          title={`View ${authorName}'s profile`}
-          className="relative mt-0.5 grid size-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full bg-[#161513] text-[12px] font-semibold text-white ring-1 ring-[#161513]/[0.1] transition-transform hover:scale-[0.97] dark:bg-white/10 dark:text-white dark:ring-white/15"
-        >
-          {ticket.author?.avatar_url ? (
-            <img
-              src={ticket.author.avatar_url}
-              alt={authorName}
-              className="size-full object-cover"
-            />
-          ) : (
-            <span>{getInitials(authorName)}</span>
-          )}
-        </button>
+    <article className={menuOpen ? "relative z-20" : "relative"}>
+      {showDivider && (
+        <RollerBand>
+          <div className="border-t border-dashed border-[#161513]/[0.12] dark:border-white/[0.12]" />
+        </RollerBand>
+      )}
 
-        {/* Right Column: X-style Body */}
-        <div className="min-w-0 flex-1">
-          {/* Header Row: Name · Room · Timer + Menu */}
-          <div className="flex items-start justify-between gap-2">
+      {/* Row 1: Avatar + Name + Timer + Status + Room No + Menu */}
+      <RollerBand
+        className={`px-4 pt-4 sm:px-5 sm:pt-5 ${menuOpen ? "relative z-30" : ""}`}
+      >
+        <div className="flex items-start gap-3">
+          {/* Left Column: Avatar (clickable to view resident profile) */}
+          <button
+            type="button"
+            onClick={() => onOpenAuthor(ticket.author)}
+            title={`View ${authorName}'s profile`}
+            className="relative mt-0.5 grid size-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full bg-[#161513] text-[12px] font-semibold text-white ring-1 ring-[#161513]/[0.1] transition-transform hover:scale-[0.97] dark:bg-white/10 dark:text-white dark:ring-white/15"
+          >
+            {ticket.author?.avatar_url ? (
+              <img
+                src={ticket.author.avatar_url}
+                alt={authorName}
+                className="size-full object-cover"
+              />
+            ) : (
+              <span>{getInitials(authorName)}</span>
+            )}
+          </button>
+
+          {/* Header Info + Menu */}
+          <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <button
                   type="button"
                   onClick={() => onOpenAuthor(ticket.author)}
-                  className="cursor-pointer truncate text-[14px] font-semibold tracking-[-0.01em] text-[#161513] hover:underline dark:text-white"
+                  className="cursor-pointer truncate text-left text-[14.5px] font-semibold tracking-[-0.01em] text-[#161513] hover:underline dark:text-white"
                 >
                   {authorName}
                 </button>
-                <span className="text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
-                  · {authorRoom}
-                </span>
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 <TicketTimer
                   createdAt={ticket.created_at}
                   resolvedAt={ticket.resolved_at}
@@ -144,6 +149,9 @@ export function TicketCard({
                   reopenCount={ticket.reopen_count ?? 0}
                 />
               </div>
+              <p className="mt-0.5 text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
+                {authorRoom}
+              </p>
             </div>
 
             {/* Three-dot Menu (Edit / Delete / Report) */}
@@ -209,53 +217,78 @@ export function TicketCard({
               )}
             </div>
           </div>
+        </div>
+      </RollerBand>
 
-          {/* Location & Category Metadata */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-[#F5F5F5] px-2.5 py-0.5 font-mono text-[10.5px] text-[#57544D] ring-1 ring-inset ring-[#161513]/[0.07] dark:bg-white/[0.06] dark:text-[#A1A1A1] dark:ring-white/[0.08]">
+      {/* Row 2: Location & Category Metadata */}
+      <RollerBand className="px-4 pt-2 sm:px-5">
+        <div className="pl-[52px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] text-[#57544D] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-white/[0.06] dark:text-[#A1A1A1] dark:ring-white/[0.08]">
               {getTicketFloorLabel(ticket.floor)} · {ticket.spot}
             </span>
-            <span className="rounded-full bg-[#F5F5F5] px-2.5 py-0.5 font-mono text-[10.5px] text-[#161513] ring-1 ring-inset ring-[#161513]/[0.07] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:ring-white/[0.08]">
+            <span className="rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:ring-white/[0.08]">
               {getTicketCategoryLabel(ticket.category)}
             </span>
           </div>
+        </div>
+      </RollerBand>
 
-          {/* Title & Description */}
-          <h3 className="mt-2.5 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[#161513] dark:text-white">
+      {/* Row 3: Title */}
+      <RollerBand className="px-4 pt-2.5 sm:px-5">
+        <div className="pl-[52px]">
+          <h3 className="text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[#161513] dark:text-white">
             {ticket.title}
           </h3>
-          <p className="mt-1 whitespace-pre-line text-[13.5px] leading-relaxed text-[#242423] dark:text-[#FAFAFA]/85">
+        </div>
+      </RollerBand>
+
+      {/* Row 4: Description */}
+      <RollerBand className="px-4 pt-1 sm:px-5">
+        <div className="pl-[52px]">
+          <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-[#242423] dark:text-[#FAFAFA]/85">
             {ticket.description}
           </p>
+        </div>
+      </RollerBand>
 
-          {/* Photo Media */}
-          {photoUrl && (
+      {/* Row 5: Photo Media (14-strip cylindrical mesh so tall photos curve seamlessly) */}
+      {photoUrl && (
+        <div className="px-4 pt-3 sm:px-5">
+          <div className="pl-[52px]">
             <button
               type="button"
               onClick={() => onOpenPhoto(photoUrl, ticket.title)}
-              className="mt-3 block w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[#F5F5F5] ring-1 ring-[#161513]/[0.08] dark:bg-[#171717] dark:ring-white/[0.1]"
+              className="block w-full cursor-zoom-in text-left"
             >
-              <img
+              <RollerPhoto
                 src={photoUrl}
                 alt={ticket.title}
-                loading="lazy"
-                className="max-h-[340px] w-full object-cover transition-transform duration-300 hover:scale-[1.01]"
+                className="block max-h-[340px] w-full object-cover transition-transform duration-300 hover:scale-[1.01]"
               />
             </button>
-          )}
+          </div>
+        </div>
+      )}
 
-          {/* Admin Note Callout */}
-          {ticket.admin_note && (
-            <div className="mt-3 rounded-xl border-l-2 border-[#FFDD00] bg-[#F5F5F5] px-3 py-2 text-[12.5px] text-[#242423] dark:border-[#C084FC] dark:bg-[#171717] dark:text-[#FAFAFA]/90">
+      {/* Row 6: Admin Note Callout */}
+      {ticket.admin_note && (
+        <RollerBand className="px-4 pt-3 sm:px-5">
+          <div className="pl-[52px]">
+            <div className="rounded-xl border-l-2 border-[#9381FF] bg-[#F8F7FF] px-3 py-2 text-[12.5px] text-[#242423] dark:border-[#B8B8FF] dark:bg-[#171717] dark:text-[#FAFAFA]/90">
               <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#57544D] dark:text-[#A1A1A1]">
                 Staff Note ·{" "}
               </span>
               {ticket.admin_note}
             </div>
-          )}
+          </div>
+        </RollerBand>
+      )}
 
-          {/* Action Bar across POVs */}
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+      {/* Row 7: Action Bar across POVs */}
+      <RollerBand className="px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5">
+        <div className="pl-[52px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Left group: Author verification or Staff actions */}
             <div className="flex flex-wrap items-center gap-2">
               {canAuthorVerify && (
@@ -296,7 +329,7 @@ export function TicketCard({
                     type="button"
                     disabled={!!busyAction}
                     onClick={() => onOpenNote(ticket)}
-                    className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#F5F5F5] px-3.5 text-[12px] font-medium text-[#161513] ring-1 ring-inset ring-[#161513]/[0.08] transition-colors hover:bg-[#161513]/[0.06] dark:bg-[#171717] dark:text-white dark:ring-white/[0.1] dark:hover:bg-white/[0.08]"
+                    className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#F8F7FF] px-3.5 text-[12px] font-medium text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 transition-colors hover:bg-[#B8B8FF]/25 dark:bg-[#171717] dark:text-white dark:ring-white/[0.1] dark:hover:bg-white/[0.08]"
                   >
                     {ticket.admin_note ? "Edit Note" : "Mark Note"}
                   </button>
@@ -324,8 +357,8 @@ export function TicketCard({
               aria-pressed={!!ticket.viewer_has_upvoted}
               className={`ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 font-mono text-[12px] font-medium tabular-nums ring-1 ring-inset transition-colors ${
                 ticket.viewer_has_upvoted
-                  ? "bg-[#FFDD00] text-black ring-[#161513]/15 dark:bg-white dark:text-black dark:ring-white/20"
-                  : "bg-[#F5F5F5] text-[#57544D] ring-[#161513]/[0.08] hover:text-[#161513] dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1] dark:hover:text-white"
+                  ? "bg-[#9381FF] text-white ring-[#9381FF]/30 dark:bg-[#9381FF] dark:text-white dark:ring-[#B8B8FF]/30"
+                  : "bg-[#F8F7FF] text-[#57544D] ring-[#B8B8FF]/45 hover:text-[#161513] dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1] dark:hover:text-white"
               }`}
             >
               <svg
@@ -345,7 +378,7 @@ export function TicketCard({
             </button>
           </div>
         </div>
-      </div>
+      </RollerBand>
     </article>
   );
 }

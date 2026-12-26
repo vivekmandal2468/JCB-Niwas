@@ -5,10 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/container";
+import {
+  MissingRoomReminder,
+  NotificationBell,
+} from "@/components/hostel-alerts-layer";
 import { LiquidDots, Loader } from "@/components/loader";
 import { ProfileMenu } from "@/components/profile-menu";
+import { ShareAppCard } from "@/components/share-app-card";
+import { notifyToast, refreshHostelAlerts } from "@/lib/notify";
 import { isSoundEnabled, playCue, setSoundPreference } from "@/lib/sound";
 import { createClient } from "@/lib/supabase/client";
+import { syncBrowserChrome } from "@/lib/theme";
 
 const ROLE_LABELS = {
   student: "Student",
@@ -18,18 +25,6 @@ const ROLE_LABELS = {
 
 const EASE = [0.22, 1, 0.36, 1];
 
-function syncFavicon(dark) {
-  let link = document.getElementById("jcb-favicon");
-  if (!link) {
-    link = document.createElement("link");
-    link.id = "jcb-favicon";
-    link.rel = "icon";
-    link.type = "image/svg+xml";
-    document.head.appendChild(link);
-  }
-  link.setAttribute("href", dark ? "/icon-dark.svg" : "/icon-light.svg");
-}
-
 function applyGlobalTheme(nextTheme) {
   if (typeof window === "undefined") return;
 
@@ -37,14 +32,14 @@ function applyGlobalTheme(nextTheme) {
     window.localStorage.removeItem("jcb-theme");
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     document.documentElement.classList.toggle("dark", prefersDark);
-    syncFavicon(prefersDark);
+    syncBrowserChrome(prefersDark);
     return;
   }
 
   const isDark = nextTheme === "dark";
   window.localStorage.setItem("jcb-theme", isDark ? "dark" : "light");
   document.documentElement.classList.toggle("dark", isDark);
-  syncFavicon(isDark);
+  syncBrowserChrome(isDark);
 }
 
 export function ProfilePortal({ initialProfile }) {
@@ -55,7 +50,7 @@ export function ProfilePortal({ initialProfile }) {
   const [profile, setProfile] = useState(initialProfile);
   const [theme, setTheme] = useState("light");
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [editingDetails, setEditingDetails] = useState(!initialProfile?.room_no);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [fullName, setFullName] = useState(initialProfile?.full_name ?? "");
   const [roomNo, setRoomNo] = useState(initialProfile?.room_no ?? "");
   const [phone, setPhone] = useState(initialProfile?.phone ?? "");
@@ -63,8 +58,18 @@ export function ProfilePortal({ initialProfile }) {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
   const [saveError, setSaveError] = useState(null);
-  const [feedNotice, setFeedNotice] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  // Request a Feature / Note to Developer States (closed by default)
+  const [openFeedback, setOpenFeedback] = useState(false);
+  const [feedbackLoaded, setFeedbackLoaded] = useState(false);
+  const [feedbackTableReady, setFeedbackTableReady] = useState(true);
+  const [feedbackCategory, setFeedbackCategory] = useState("FEATURE");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackStatus, setFeedbackStatus] = useState(null);
+  const [feedbackList, setFeedbackList] = useState([]);
+  const [remainingNotes, setRemainingNotes] = useState(3);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("jcb-theme");
@@ -88,6 +93,79 @@ export function ProfilePortal({ initialProfile }) {
   function handleSoundChange(nextEnabled) {
     setSoundEnabled(nextEnabled);
     void setSoundPreference(nextEnabled);
+  }
+
+  async function loadMyFeedback() {
+    try {
+      const res = await fetch("/api/feature-requests");
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setFeedbackTableReady(data.tableReady !== false);
+        setFeedbackList(Array.isArray(data.requests) ? data.requests : []);
+        if (typeof data.remainingToday === "number") {
+          setRemainingNotes(data.remainingToday);
+        }
+        setFeedbackLoaded(true);
+      }
+    } catch {
+      // Ignore silent preload failure
+    }
+  }
+
+  async function handleSubmitFeedback(e) {
+    e.preventDefault();
+    if (feedbackBusy) return;
+    const cleanMsg = feedbackMessage.trim();
+    if (cleanMsg.length < 5) {
+      setFeedbackStatus({
+        type: "error",
+        text: "Write at least 5 characters for the developer.",
+      });
+      return;
+    }
+
+    setFeedbackBusy(true);
+    setFeedbackStatus(null);
+    try {
+      const res = await fetch("/api/feature-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: feedbackCategory,
+          message: cleanMsg,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.request) {
+        if (data?.tableReady === false) setFeedbackTableReady(false);
+        throw new Error(data?.error || "Could not send note.");
+      }
+
+      setFeedbackList((prev) => [data.request, ...prev].slice(0, 10));
+      setFeedbackMessage("");
+      if (typeof data.remainingToday === "number") {
+        setRemainingNotes(data.remainingToday);
+      }
+      setFeedbackStatus({
+        type: "success",
+        text: "Sent to the developer! Thank you for helping improve JCB Niwas.",
+      });
+      notifyToast({
+        kind: "success",
+        title: "Note sent to developer",
+        description: "Track its status under Your Recent Notes.",
+        duration: 3500,
+      });
+      refreshHostelAlerts();
+      playCue("success", { emphasis: "subtle" });
+    } catch (err) {
+      setFeedbackStatus({
+        type: "error",
+        text: err instanceof Error ? err.message : "Could not send note.",
+      });
+    } finally {
+      setFeedbackBusy(false);
+    }
   }
 
   async function handleSaveDetails(e) {
@@ -133,6 +211,12 @@ export function ProfilePortal({ initialProfile }) {
       setRoomNo(data.profile.room_no ?? "");
       setPhone(data.profile.phone ?? "");
       setSaveMessage(isPrivileged ? "Details saved." : "Room number saved.");
+      notifyToast({
+        kind: "success",
+        title: isPrivileged ? "Details saved" : "Room number updated",
+        duration: 3000,
+      });
+      refreshHostelAlerts();
       playCue("success", { emphasis: "subtle" });
     } catch (err) {
       setSaveError(
@@ -167,19 +251,23 @@ export function ProfilePortal({ initialProfile }) {
         icon: "users",
         badge: !profile?.room_no ? 1 : undefined,
         onSelect: () => {
-          setFeedNotice(false);
           setEditingDetails((prev) => !prev);
+          setOpenFeedback(false);
         },
       },
       {
-        label: "Hostel directory",
-        icon: "pin",
-        onSelect: () => router.push("/#directory"),
-      },
-      {
-        label: "Problem feed (Phase 2)",
-        icon: "activity",
-        onSelect: () => setFeedNotice((prev) => !prev),
+        label: openFeedback ? "Hide feature request" : "Request a Feature",
+        icon: "feedback",
+        onSelect: () => {
+          setOpenFeedback((prev) => {
+            const next = !prev;
+            if (next && !feedbackLoaded) {
+              void loadMyFeedback();
+            }
+            return next;
+          });
+          setEditingDetails(false);
+        },
       },
     ],
     ...(isPrivileged
@@ -223,10 +311,15 @@ export function ProfilePortal({ initialProfile }) {
             Back to Home
           </Link>
 
-          <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
-            Resident Profile
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
+              Resident Profile
+            </span>
+            <NotificationBell />
+          </div>
         </div>
+
+        <MissingRoomReminder className="mb-4 w-full max-w-[380px]" />
 
         {/* Customized Motion Brew ProfileMenu */}
         <ProfileMenu
@@ -236,6 +329,16 @@ export function ProfilePortal({ initialProfile }) {
           roleBadge={ROLE_LABELS[profile?.role] ?? "Student"}
           subtitle={subtitleParts.join(" · ") || "Complete your room number"}
           groups={menuGroups}
+          bottomItems={[
+            {
+              label: "Buy me a tea",
+              icon: "tea",
+              href: "https://buymeatea.in/primedev",
+              onSelect: () => {
+                playCue("select", { emphasis: "subtle" });
+              },
+            },
+          ]}
           theme={theme}
           onThemeChange={handleThemeChange}
           soundEnabled={soundEnabled}
@@ -244,21 +347,6 @@ export function ProfilePortal({ initialProfile }) {
           signOutBusy={signingOut}
           className="w-full max-w-[380px]"
         />
-
-        {/* Phase 2 Notice for Problem Feed */}
-        <AnimatePresence>
-          {feedNotice && (
-            <motion.div
-              initial={reduced ? false : { opacity: 0, y: 6, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={reduced ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.25, ease: EASE }}
-              className="mt-4 w-full max-w-[380px] rounded-2xl bg-[#F5F5F5] px-4 py-3 text-center text-[12.5px] leading-relaxed text-[#57544D] ring-1 ring-inset ring-[#161513]/[0.08] dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1]"
-            >
-              The <strong className="text-[#161513] dark:text-white">8th-Semester Problem Feed</strong> is next phase — right after your Profile &amp; Admin console are finished.
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Expandable Resident Details Card */}
         <AnimatePresence initial={false}>
@@ -428,7 +516,150 @@ export function ProfilePortal({ initialProfile }) {
               </form>
             </motion.div>
           )}
+
+          {openFeedback && (
+            <motion.div
+              key="feedback-composer"
+              initial={
+                reduced ? false : { opacity: 0, y: 12, filter: "blur(4px)" }
+              }
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={
+                reduced ? undefined : { opacity: 0, y: 8, filter: "blur(4px)" }
+              }
+              transition={{ duration: 0.3, ease: EASE }}
+              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.14)] dark:bg-[#171717] dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#161513] dark:text-white">
+                    Note to Developer
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
+                    Suggest a feature, report a bug, or leave a quick note.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/55 dark:bg-[#9381FF]/15 dark:text-[#B8B8FF] dark:ring-[#9381FF]/30">
+                  {remainingNotes}/3 today
+                </span>
+              </div>
+
+              {!feedbackTableReady ? (
+                <p className="mt-4 rounded-2xl bg-amber-500/10 p-3 text-[12px] text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-200">
+                  Feedback inbox is being initialized. Run{" "}
+                  <code className="font-mono">docs/sql/06_feature_requests.sql</code>{" "}
+                  in Supabase SQL Editor to enable submissions.
+                </p>
+              ) : (
+                <form onSubmit={handleSubmitFeedback} className="mt-4 space-y-3">
+                  <div className="flex items-center gap-1.5 rounded-full bg-[#F8F7FF] p-1 ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-black/60 dark:ring-white/[0.1]">
+                    {[
+                      { id: "FEATURE", label: "Feature" },
+                      { id: "BUG", label: "Bug" },
+                      { id: "NOTE", label: "Note" },
+                    ].map((opt) => {
+                      const active = feedbackCategory === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setFeedbackCategory(opt.id)}
+                          className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                            active
+                              ? "bg-[#9381FF] text-white shadow-xs"
+                              : "text-[#57544D] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div>
+                    <textarea
+                      rows={3}
+                      maxLength={800}
+                      required
+                      value={feedbackMessage}
+                      onChange={(e) => {
+                        setFeedbackMessage(e.target.value);
+                        setFeedbackStatus(null);
+                      }}
+                      placeholder="What should we build or fix next in JCB Niwas?"
+                      className="w-full resize-none rounded-2xl bg-[#F8F7FF] p-3.5 text-[13px] text-[#161513] outline-none ring-1 ring-inset ring-[#B8B8FF]/45 transition-[background-color,box-shadow] placeholder:text-[#57544D]/60 focus:bg-white focus:ring-[#9381FF] dark:bg-black/60 dark:text-white dark:ring-white/[0.1] dark:placeholder:text-[#A1A1A1]/50 dark:focus:bg-black dark:focus:ring-[#9381FF]"
+                    />
+                    <div className="mt-1 flex justify-end px-1 font-mono text-[10.5px] text-[#57544D] dark:text-[#A1A1A1]">
+                      {feedbackMessage.length}/800
+                    </div>
+                  </div>
+
+                  {feedbackStatus && (
+                    <p
+                      role={feedbackStatus.type === "error" ? "alert" : "status"}
+                      className={`px-1 text-[12px] ${
+                        feedbackStatus.type === "error"
+                          ? "text-[#E5484D]"
+                          : "text-[#269a5a]"
+                      }`}
+                    >
+                      {feedbackStatus.text}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={feedbackBusy || remainingNotes <= 0}
+                    className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#9381FF] text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    {feedbackBusy ? (
+                      <LiquidDots size="xs" className="text-white" />
+                    ) : (
+                      "Send to Developer"
+                    )}
+                  </button>
+                </form>
+              )}
+
+              {feedbackList.length > 0 && (
+                <div className="mt-4 space-y-2 border-t border-dashed border-[#161513]/[0.1] pt-3.5 dark:border-white/[0.1]">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
+                    Your Recent Notes
+                  </p>
+                  {feedbackList.slice(0, 3).map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-2xl bg-[#F8F7FF] p-3 ring-1 ring-inset ring-[#B8B8FF]/35 dark:bg-black/50 dark:ring-white/[0.08]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-semibold uppercase text-[#9381FF]">
+                          {item.category}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase ${
+                            item.status === "done"
+                              ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                              : item.status === "planned"
+                                ? "bg-[#9381FF]/15 text-[#5b47d6] dark:text-[#B8B8FF]"
+                                : "bg-[#161513]/[0.06] text-[#57544D] dark:bg-white/[0.08] dark:text-[#A1A1A1]"
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[12px] leading-relaxed text-[#161513] dark:text-white/90">
+                        {item.message}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          )}
         </AnimatePresence>
+
+        {/* Compact 3D Hover QR Stamp Section */}
+        <ShareAppCard className="mt-7 w-full max-w-[380px]" />
       </Container>
     </section>
   );

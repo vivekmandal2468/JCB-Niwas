@@ -17,7 +17,7 @@ export function FaqSection({ faqs = HOSTEL_FAQS }) {
           <Heading
             as="h2"
             size="section"
-            className="text-[#E5484D] dark:text-[#C084FC]"
+            className="text-[#161513] dark:text-[#B8B8FF]"
           >
             Freq. Ask. Queries
           </Heading>
@@ -29,7 +29,7 @@ export function FaqSection({ faqs = HOSTEL_FAQS }) {
         <div className="mt-6">
           <BlurAccordion
             items={items}
-            className="w-full rounded-[16px] bg-[#F5F5F5] p-2 ring-1 ring-inset ring-[#161513]/[0.08] dark:bg-[#171717] dark:ring-white/[0.08]"
+            className="w-full rounded-3xl bg-[#F8F7FF] p-2 ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-[#171717] dark:ring-white/[0.08]"
           />
         </div>
       </Container>

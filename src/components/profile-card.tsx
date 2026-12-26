@@ -896,7 +896,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(fu
     infoCards,
     phoneNumber,
     onClose,
-    cover = ["#ffdd00", "#ffd1a8", "#f6efe9"],
+    cover = ["#9381FF", "#B8B8FF", "#F8F7FF"],
     defaultFollowing = false,
     onFollowChange,
     onMessage,
@@ -1073,7 +1073,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(fu
           {avatar ? (
             <img src={avatar} alt={name} className="size-full rounded-full bg-zinc-100 object-cover dark:bg-zinc-800" draggable={false} />
           ) : (
-            <div className="grid size-full place-items-center rounded-full bg-[#FFDD00] text-lg font-bold tracking-tight text-black ring-1 ring-inset ring-[#161513]/10 dark:bg-white/[0.14] dark:text-white dark:ring-white/15">
+            <div className="grid size-full place-items-center rounded-full bg-[#B8B8FF]/45 text-lg font-bold tracking-tight text-[#161513] ring-1 ring-inset ring-[#9381FF]/20 dark:bg-white/[0.14] dark:text-white dark:ring-white/15">
               {getProfileInitials(name)}
             </div>
           )}
@@ -1204,7 +1204,7 @@ export const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(fu
                 aria-label={`Copy ${name} phone number`}
                 onClick={copyPhone}
                 whileTap={still ? undefined : { scale: 0.94 }}
-                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#FFDD00] px-4 text-sm font-semibold text-black ring-1 ring-inset ring-[#161513]/10 transition-colors hover:bg-[#f5d400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161513] dark:bg-white/[0.1] dark:font-medium dark:text-white dark:ring-white/[0.12] dark:hover:bg-white/[0.16]"
+                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#9381FF] px-4 text-sm font-semibold text-white ring-1 ring-inset ring-[#9381FF]/20 transition-colors hover:bg-[#826EF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9381FF] dark:bg-white/[0.1] dark:font-medium dark:text-white dark:ring-white/[0.12] dark:hover:bg-white/[0.16]"
               >
                 {copiedPhone ? (
                   <>

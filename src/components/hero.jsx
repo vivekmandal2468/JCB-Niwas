@@ -32,7 +32,7 @@ export function Hero() {
           <Heading as="h1" size="display" className="max-w-[18ch]">
             <BlurText
               as="span"
-              text="Faster Fixes,"
+              text="Faster fixes,"
               trigger="mount"
               by="word"
               stagger={0.08}
@@ -75,7 +75,7 @@ export function Hero() {
               viewBox="0 0 120 10"
               fill="none"
               preserveAspectRatio="none"
-              className="pointer-events-none absolute -bottom-1 left-0 h-2.5 w-full text-[#E5484D] dark:text-[#C084FC]"
+              className="pointer-events-none absolute -bottom-1 left-0 h-2.5 w-full text-[#9381FF] dark:text-[#B8B8FF]"
             >
               <motion.path
                 d="M2 6.5C34 2.2 84 2.2 118 6"
@@ -117,7 +117,7 @@ export function Hero() {
 
           <a
             href="#directory"
-            className="inline-flex h-12 w-fit items-center justify-center gap-2.5 rounded-full bg-[#FFDD00] px-6 text-[15px] font-semibold text-black ring-1 ring-inset ring-[#161513]/10 transition-colors duration-200 hover:bg-[#f5d400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161513] focus-visible:ring-offset-2 dark:bg-[#171717] dark:font-medium dark:text-[#FAFAFA] dark:ring-white/[0.12] dark:hover:bg-white/[0.12] dark:focus-visible:ring-white/40 dark:focus-visible:ring-offset-black"
+            className="inline-flex h-12 w-fit items-center justify-center gap-2.5 rounded-full bg-[#9381FF] px-6 text-[15px] font-semibold text-white ring-1 ring-inset ring-[#9381FF]/20 transition-colors duration-200 hover:bg-[#826EF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9381FF] focus-visible:ring-offset-2 dark:bg-[#171717] dark:font-medium dark:text-[#FAFAFA] dark:ring-white/[0.12] dark:hover:bg-white/[0.12] dark:focus-visible:ring-white/40 dark:focus-visible:ring-offset-black"
           >
             <svg
               aria-hidden="true"

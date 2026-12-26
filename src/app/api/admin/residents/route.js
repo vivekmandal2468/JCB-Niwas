@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { normalizeEmail } from "@/lib/dtu";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaffProfile } from "@/lib/supabase/auth-access";
+import { TICKET_PHOTO_BUCKET } from "@/lib/tickets";
 
 const ROLE_WEIGHT = { super_admin: 0, admin: 1, student: 2 };
 
@@ -31,8 +32,8 @@ export async function GET() {
   if (gate.profile.role === "super_admin") {
     const { data: allowRows } = await admin
       .from("admin_allowlist")
-      .select("email, role, note, created_at")
-      .order("created_at", { ascending: false });
+      .select("email, role")
+      .order("email", { ascending: true });
     allowlist = allowRows ?? [];
   }
 
@@ -126,14 +127,14 @@ export async function PATCH(request) {
 
     updates.role = nextRole;
 
-    // Keep admin_allowlist synced when non-DTU user is promoted/demoted
+    // Keep admin_allowlist synced when roles change (non-DTU and pre-approved DTU emails)
     const targetEmail = normalizeEmail(target.email);
-    if (targetEmail && !targetEmail.endsWith("@dtu.ac.in")) {
-      if (nextRole === "admin") {
+    if (targetEmail) {
+      if (nextRole === "admin" && !targetEmail.endsWith("@dtu.ac.in")) {
         await admin
           .from("admin_allowlist")
           .upsert({ email: targetEmail, role: "admin" }, { onConflict: "email" });
-      } else {
+      } else if (nextRole === "student") {
         await admin
           .from("admin_allowlist")
           .delete()
@@ -163,4 +164,95 @@ export async function PATCH(request) {
   }
 
   return NextResponse.json({ resident: updated });
+}
+
+export async function DELETE(request) {
+  const gate = await requireStaffProfile("admin");
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.error }, { status: gate.status });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const targetId = String(body?.id ?? "").trim();
+
+  if (!targetId) {
+    return NextResponse.json(
+      { error: "Resident id is required." },
+      { status: 400 },
+    );
+  }
+
+  if (targetId === gate.profile.id) {
+    return NextResponse.json(
+      { error: "You cannot delete your own account." },
+      { status: 400 },
+    );
+  }
+
+  const admin = createAdminClient();
+  const { data: target, error: targetError } = await admin
+    .from("profiles")
+    .select("id, email, full_name, role")
+    .eq("id", targetId)
+    .maybeSingle();
+
+  if (targetError || !target) {
+    return NextResponse.json(
+      { error: "Resident profile not found." },
+      { status: 404 },
+    );
+  }
+
+  if (target.role === "super_admin") {
+    return NextResponse.json(
+      { error: "Super Admin accounts cannot be deleted." },
+      { status: 403 },
+    );
+  }
+
+  if (target.role === "admin" && gate.profile.role !== "super_admin") {
+    return NextResponse.json(
+      { error: "Only Super Admin can delete another Admin." },
+      { status: 403 },
+    );
+  }
+
+  // Clean up any ticket photos uploaded by this user
+  const { data: userTickets } = await admin
+    .from("tickets")
+    .select("photo_path")
+    .eq("author_id", targetId)
+    .not("photo_path", "is", null);
+
+  const photoPaths = (userTickets ?? [])
+    .map((t) => t.photo_path)
+    .filter(Boolean);
+  if (photoPaths.length > 0) {
+    await admin.storage.from(TICKET_PHOTO_BUCKET).remove(photoPaths).catch(() => {});
+  }
+
+  const cleanEmail = normalizeEmail(target.email);
+  if (cleanEmail) {
+    await admin.from("admin_allowlist").delete().eq("email", cleanEmail);
+  }
+
+  const { error: deleteAuthError } = await admin.auth.admin.deleteUser(targetId);
+  const { error: deleteProfileError } = await admin
+    .from("profiles")
+    .delete()
+    .eq("id", targetId);
+
+  if (deleteAuthError && deleteProfileError) {
+    return NextResponse.json(
+      { error: deleteAuthError.message || deleteProfileError.message },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({
+    deleted: true,
+    id: targetId,
+    email: target.email,
+    full_name: target.full_name,
+  });
 }

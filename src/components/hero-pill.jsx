@@ -46,7 +46,7 @@ export function HeroPill({
   }, []);
 
   const pillClasses = cn(
-    "inline-flex select-none items-center gap-2.5 rounded-full bg-[#F5F5F5] py-1 pl-1 pr-3.5 text-[#161513] ring-1 ring-inset ring-[#161513]/[0.08] transition-[background-color,transform] duration-200 hover:bg-[#EFEFED] dark:bg-[#171717] dark:text-[#FAFAFA] dark:ring-white/[0.1] dark:hover:bg-[#1f1f1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161513] dark:focus-visible:ring-white/40",
+    "inline-flex select-none items-center gap-2.5 rounded-full bg-[#F8F7FF] py-1 pl-1 pr-3.5 text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 transition-[background-color,transform] duration-200 hover:bg-[#EFEFFE] dark:bg-[#171717] dark:text-[#FAFAFA] dark:ring-white/[0.1] dark:hover:bg-[#1f1f1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9381FF] dark:focus-visible:ring-white/40",
     sakuraActive ? "cursor-default" : "cursor-pointer active:scale-[0.98]",
     className,
   );
@@ -58,7 +58,7 @@ export function HeroPill({
           {showDot && (
             <span
               aria-hidden="true"
-              className="size-1.5 rounded-full bg-[#161513] dark:bg-[#C084FC]"
+              className="size-1.5 rounded-full bg-[#9381FF] dark:bg-[#B8B8FF]"
             />
           )}
           {badge}

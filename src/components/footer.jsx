@@ -231,7 +231,7 @@ export function Footer() {
             <div className="flex items-center gap-2 font-mono text-[11px] text-[#57544D] dark:text-[#A1A1A1]">
               <span
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-[#269a5a] dark:bg-[#C084FC]"
+                className="size-1.5 rounded-full bg-[#269a5a] dark:bg-[#B8B8FF]"
               />
               <span className="font-hand text-[14px]">Peace out</span>
               <BlurredTime value={clock} reduced={!!reduced} />

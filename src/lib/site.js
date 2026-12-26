@@ -2,6 +2,7 @@ export const SITE_NAME = "JCB Niwas";
 export const SITE_TITLE = "JCB Niwas — Sir J.C. Bose Hostel, DTU";
 export const SITE_DESCRIPTION =
   "Official portal for Sir Jagdish Chandra Bose (JCB) Hostel, DTU. View hostel directory, student council, maintenance helplines, and resident tools.";
+export const PERMANENT_SITE_URL = "https://jcb-niwas.jcb-dtu.workers.dev";
 
 export const OG_IMAGE = {
   url: "/link-preview.jpeg",
@@ -11,8 +12,8 @@ export const OG_IMAGE = {
 };
 
 /**
- * Resolves the canonical public origin for metadataBase, sitemap, and robots.
- * Set NEXT_PUBLIC_SITE_URL in Cloudflare build/runtime env vars when live.
+ * Resolves the canonical public origin for metadataBase, sitemap, robots, and sharing.
+ * Defaults to the permanent free Workers URL so links never break if a custom domain expires.
  */
 export function getSiteUrl() {
   const raw =
@@ -25,5 +26,5 @@ export function getSiteUrl() {
     return trimmed.startsWith("http") ? trimmed : `https://${trimmed}`;
   }
 
-  return "http://localhost:3000";
+  return PERMANENT_SITE_URL;
 }

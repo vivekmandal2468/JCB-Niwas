@@ -1,0 +1,22 @@
+name: JCB Niwas Lifecycle & Quota Cron
+
+on:
+  schedule:
+    # Runs every 6 hours (UTC) to auto-close >24h resolved tickets,
+    # escalate >3-day (72h) live issues, and prune stale photos/rows.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-lifecycle-cron:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.CRON_SECRET != '' }}
+    steps:
+      - name: Trigger JCB Niwas lifecycle cron endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://jcb-niwas.jcb-dtu.workers.dev' }}
+        run: |
+          curl --fail --show-error --silent -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL}/api/cron/tickets"

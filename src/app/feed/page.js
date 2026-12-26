@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { fetchActiveAnnouncements } from "@/app/api/announcements/route";
 import { FeedPortal } from "@/components/feed-portal";
 import { Loader } from "@/components/loader";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   attachViewerUpvoteState,
   getDailyTicketQuota,
@@ -27,16 +29,19 @@ async function FeedContent() {
     redirect("/signup?next=/feed");
   }
 
-  const [{ data: profile }, ticketsRes, dailyQuota] = await Promise.all([
-    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
-    supabase
-      .from("tickets")
-      .select(TICKET_SELECT, { count: "exact" })
-      .in("status", TICKET_TABS.live)
-      .order("created_at", { ascending: false })
-      .range(0, 14),
-    getDailyTicketQuota(supabase, user.id),
-  ]);
+  const admin = createAdminClient();
+  const [{ data: profile }, ticketsRes, dailyQuota, announcementRes] =
+    await Promise.all([
+      supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("tickets")
+        .select(TICKET_SELECT, { count: "exact" })
+        .in("status", TICKET_TABS.live)
+        .order("created_at", { ascending: false })
+        .range(0, 14),
+      getDailyTicketQuota(supabase, user.id, user.email),
+      fetchActiveAnnouncements(admin).catch(() => ({ announcements: [] })),
+    ]);
 
   const rows = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
   const initialTickets = await attachViewerUpvoteState(supabase, user.id, rows);
@@ -53,6 +58,7 @@ async function FeedContent() {
       viewerId={user.id}
       viewerRole={profile?.role ?? "student"}
       initialDailyQuota={dailyQuota}
+      initialAnnouncements={announcementRes.announcements ?? []}
     />
   );
 }

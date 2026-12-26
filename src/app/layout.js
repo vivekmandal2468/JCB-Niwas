@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { Inter, JetBrains_Mono, Caveat } from "next/font/google";
 import { BottomDock } from "@/components/bottom-dock";
+import { CopyGuard } from "@/components/copy-guard";
+import { HostelAlertsLayer } from "@/components/hostel-alerts-layer";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { SoundProvider } from "@/components/sound-provider";
 import {
@@ -10,6 +12,10 @@ import {
   SITE_TITLE,
   getSiteUrl,
 } from "@/lib/site";
+import {
+  THEME_HEADER_COLOR_DARK,
+  THEME_HEADER_COLOR_LIGHT,
+} from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,6 +32,13 @@ const caveat = Caveat({
   variable: "--font-caveat",
   subsets: ["latin"],
 });
+
+export const viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_HEADER_COLOR_LIGHT },
+    { media: "(prefers-color-scheme: dark)", color: THEME_HEADER_COLOR_DARK },
+  ],
+};
 
 export const metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -106,6 +119,18 @@ const THEME_INIT_SCRIPT = `
       document.head.appendChild(link);
     }
     link.href = dark ? '/icon-dark.svg' : '/icon-light.svg';
+    var tc = dark ? '${THEME_HEADER_COLOR_DARK}' : '${THEME_HEADER_COLOR_LIGHT}';
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas.length === 0) {
+      var m = document.createElement('meta');
+      m.name = 'theme-color';
+      m.content = tc;
+      document.head.appendChild(m);
+    } else {
+      for (var i = 0; i < metas.length; i++) {
+        metas[i].setAttribute('content', tc);
+      }
+    }
   } catch (e) {}
 })();
 `;
@@ -123,6 +148,8 @@ export default function RootLayout({ children }) {
       <body className="min-h-full flex flex-col bg-white text-[#161513] transition-colors duration-200 dark:bg-black dark:text-[#A1A1A1]">
         <SmoothScroll />
         <SoundProvider />
+        <CopyGuard />
+        <HostelAlertsLayer />
         <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col border-x border-dashed border-[#161513]/[0.12] dark:border-white/[0.12]">
           {children}
         </div>

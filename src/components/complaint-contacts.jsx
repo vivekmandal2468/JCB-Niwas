@@ -177,7 +177,7 @@ export function ComplaintContacts({ contacts = MAINTENANCE_CONTACTS }) {
                       return !prev;
                     })
                   }
-                  className="group flex w-full cursor-pointer items-center justify-center gap-2 border-t border-dashed border-[#161513]/[0.12] bg-white px-4 py-3 text-[13px] font-medium text-[#57544D] transition-colors duration-200 hover:bg-[#F5F5F5] hover:text-[#161513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#161513] dark:border-white/[0.12] dark:bg-black dark:text-[#A1A1A1] dark:hover:bg-[#171717] dark:hover:text-white dark:focus-visible:ring-white/40"
+                  className="group flex w-full cursor-pointer items-center justify-center gap-2 border-t border-dashed border-[#161513]/[0.12] bg-white px-4 py-3 text-[13px] font-medium text-[#57544D] transition-colors duration-200 hover:bg-[#F8F7FF] hover:text-[#161513] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9381FF] dark:border-white/[0.12] dark:bg-black dark:text-[#A1A1A1] dark:hover:bg-[#171717] dark:hover:text-white dark:focus-visible:ring-white/40"
                 >
                   <span>
                     {expanded ? "Show less" : `More (${extraContacts.length})`}

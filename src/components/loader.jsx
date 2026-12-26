@@ -22,7 +22,7 @@ const LIQUID_EASE = [
 /**
  * Gooey SVG metaball loader (Liquid Dots) inspired by @amicro/liquid-dots.
  * Inherits current text color (`currentColor`) so it adapts seamlessly across
- * Light (#161513), Dark (#FFFFFF / #C084FC), and solid button surfaces.
+ * Light (#161513), Dark (#FFFFFF / #B8B8FF), and solid button surfaces.
  */
 export function LiquidDots({ size = "md", className = "" }) {
   const reduced = !!useReducedMotion();

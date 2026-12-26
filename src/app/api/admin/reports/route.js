@@ -5,7 +5,7 @@ import { fetchPendingReportsGrouped } from "@/lib/supabase/tickets";
 import { isValidUuid, TICKET_PHOTO_BUCKET } from "@/lib/tickets";
 
 export async function GET() {
-  const gate = await requireStaffProfile("super_admin");
+  const gate = await requireStaffProfile("admin");
   if (!gate.ok) {
     return NextResponse.json({ error: gate.error }, { status: gate.status });
   }
@@ -15,7 +15,7 @@ export async function GET() {
 }
 
 export async function PATCH(request) {
-  const gate = await requireStaffProfile("super_admin");
+  const gate = await requireStaffProfile("admin");
   if (!gate.ok) {
     return NextResponse.json({ error: gate.error }, { status: gate.status });
   }
@@ -48,6 +48,13 @@ export async function PATCH(request) {
   }
 
   if (action === "delete_ticket") {
+    if (gate.profile.role !== "super_admin") {
+      return NextResponse.json(
+        { error: "Only Super Admin can delete reported posts." },
+        { status: 403 },
+      );
+    }
+
     const { data: ticket } = await admin
       .from("tickets")
       .select("photo_path")

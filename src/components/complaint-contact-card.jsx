@@ -124,12 +124,12 @@ export function ComplaintContactCard({
       type="button"
       tabIndex={tabIndex}
       onClick={() => onSelect?.(contact)}
-      className={`group flex cursor-pointer flex-col items-center justify-center bg-white px-4 py-6 text-center transition-colors duration-200 hover:bg-[#F5F5F5] focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#161513] sm:px-6 sm:py-7 dark:bg-black dark:hover:bg-[#171717] dark:focus-visible:ring-white/40 ${
+      className={`group flex cursor-pointer flex-col items-center justify-center bg-white px-4 py-6 text-center transition-colors duration-200 hover:bg-[#F8F7FF] focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#9381FF] sm:px-6 sm:py-7 dark:bg-black dark:hover:bg-[#171717] dark:focus-visible:ring-white/40 ${
         spanFull ? "col-span-2" : ""
       }`}
     >
       <div className="inline-flex flex-col items-center gap-1.5 text-[#161513] transition-transform duration-200 group-hover:-translate-y-0.5 sm:flex-row sm:gap-2 dark:text-white">
-        <span className="text-[#57544D] transition-colors duration-200 group-hover:text-[#161513] dark:text-[#A1A1A1] dark:group-hover:text-[#C084FC]">
+        <span className="text-[#57544D] transition-colors duration-200 group-hover:text-[#9381FF] dark:text-[#A1A1A1] dark:group-hover:text-[#B8B8FF]">
           <ContactIcon title={contact.role_title} />
         </span>
         <span className="text-[13px] font-semibold leading-snug tracking-[-0.015em] sm:text-[15px]">

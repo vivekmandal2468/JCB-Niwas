@@ -120,7 +120,7 @@ create trigger trg_site_settings_updated_at
   for each row
   execute function public.set_row_updated_at();
 
--- 3b. Enforce max 2 tickets per rolling 24 hours atomically (prevents race conditions)
+-- 3b. Enforce max 2 tickets per rolling 24 hours atomically (15 for test account)
 create or replace function public.enforce_daily_ticket_limit()
 returns trigger
 language plpgsql
@@ -129,9 +129,20 @@ set search_path = public
 as $$
 declare
   recent_count integer;
+  author_email text;
+  max_daily integer := 2;
 begin
   -- Serialize concurrent inserts by the same author within this transaction
   perform pg_advisory_xact_lock(hashtext(new.author_id::text));
+
+  select lower(email)
+    into author_email
+    from public.profiles
+   where id = new.author_id;
+
+  if author_email = 'vivekkumarmandal_23se176@dtu.ac.in' then
+    max_daily := 15;
+  end if;
 
   select count(*)
     into recent_count
@@ -139,8 +150,8 @@ begin
    where author_id = new.author_id
      and created_at >= now() - interval '24 hours';
 
-  if recent_count >= 2 then
-    raise exception 'Daily limit reached: you can raise at most 2 tickets every 24 hours.'
+  if recent_count >= max_daily then
+    raise exception 'Daily limit reached: you can raise at most % tickets every 24 hours.', max_daily
       using errcode = 'P0001';
   end if;
 

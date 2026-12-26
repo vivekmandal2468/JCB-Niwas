@@ -74,17 +74,17 @@ export function VisitorBadge() {
 
   return (
     <div ref={wrapRef} className="flex justify-center">
-      <div className="relative inline-flex overflow-hidden rounded-full p-[3px] shadow-[0_6px_24px_-8px_rgba(0,0,0,0.22)] dark:shadow-[0_0_24px_-6px_rgba(255,221,0,0.22)]">
+      <div className="relative inline-flex overflow-hidden rounded-full p-[3px] shadow-[0_6px_24px_-8px_rgba(147,129,255,0.28)] dark:shadow-[0_0_24px_-6px_rgba(147,129,255,0.28)]">
         {/* Liquid Metal Paper Shader Border */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-gradient-to-r from-[#d4af37] via-[#FFDD00] to-[#b58900]"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-gradient-to-r from-[#9381FF] via-[#B8B8FF] to-[#F8F7FF]"
         >
           {mounted && (
             <LiquidMetal
               shape="none"
-              colorBack="#2b2106"
-              colorTint="#FFDD00"
+              colorBack="#1d183b"
+              colorTint="#9381FF"
               repetition={2}
               softness={0.28}
               distortion={0.14}

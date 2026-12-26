@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { notifyToast } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
 import { useDynamicDates } from "@/lib/use-dates";
 
@@ -48,6 +49,12 @@ export function DirectoryDetailModal({ person, onClose }) {
       await navigator.clipboard.writeText(phone);
       setCopied(true);
       playCue("success", { emphasis: "subtle" });
+      notifyToast({
+        kind: "success",
+        title: "Phone number copied",
+        description: phone,
+        duration: 2500,
+      });
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Ignore clipboard permission failures gracefully
@@ -82,14 +89,14 @@ export function DirectoryDetailModal({ person, onClose }) {
             className="relative z-10 w-[350px] max-w-full rounded-[24px] bg-white p-2 text-[#161513] ring-1 ring-inset ring-[#161513]/10 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_40px_-18px_rgba(0,0,0,0.22)] dark:bg-[#171717] dark:text-white dark:ring-white/[0.12] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85)]"
           >
             {/* Aurora Cover Header */}
-            <div className="relative h-24 overflow-hidden rounded-[18px] bg-[#f6f3f1] dark:bg-black/70">
+            <div className="relative h-24 overflow-hidden rounded-[18px] bg-[#F8F7FF] dark:bg-black/70">
               <span
                 aria-hidden="true"
-                className="absolute -left-6 -top-10 size-44 rounded-full bg-[#ffdd00]/75 blur-2xl dark:bg-[#C084FC]/30"
+                className="absolute -left-6 -top-10 size-44 rounded-full bg-[#9381FF]/45 blur-2xl dark:bg-[#9381FF]/30"
               />
               <span
                 aria-hidden="true"
-                className="absolute -right-6 -top-8 size-44 rounded-full bg-[#ffd1a8]/80 blur-2xl dark:bg-white/[0.12]"
+                className="absolute -right-6 -top-8 size-44 rounded-full bg-[#B8B8FF]/65 blur-2xl dark:bg-white/[0.12]"
               />
 
               {/* Close Button */}
@@ -140,7 +147,7 @@ export function DirectoryDetailModal({ person, onClose }) {
             <div className="px-4 pb-4">
               {/* Overlapping Initials Badge */}
               <div className="relative -mt-9 size-16 rounded-full bg-white p-1 dark:bg-[#171717]">
-                <div className="grid size-full place-items-center rounded-full bg-[#FFDD00] text-base font-bold tracking-tight text-black ring-1 ring-inset ring-[#161513]/10 dark:bg-white/[0.14] dark:text-white dark:ring-white/15">
+                <div className="grid size-full place-items-center rounded-full bg-[#B8B8FF]/45 text-base font-bold tracking-tight text-[#161513] ring-1 ring-inset ring-[#9381FF]/20 dark:bg-white/[0.14] dark:text-white dark:ring-white/15">
                   {getInitials(person.person_name)}
                 </div>
               </div>
@@ -208,7 +215,7 @@ export function DirectoryDetailModal({ person, onClose }) {
                       type="button"
                       onClick={() => handleCopy(person.phone_number)}
                       whileTap={reduced ? undefined : { scale: 0.94 }}
-                      className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FFDD00] px-4 text-sm font-semibold text-black ring-1 ring-inset ring-[#161513]/10 transition-colors hover:bg-[#f5d400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161513] dark:bg-white/[0.1] dark:font-medium dark:text-white dark:ring-white/[0.12] dark:hover:bg-white/[0.16]"
+                      className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#9381FF] px-4 text-sm font-semibold text-white ring-1 ring-inset ring-[#9381FF]/20 transition-colors hover:bg-[#826EF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9381FF] dark:bg-white/[0.1] dark:font-medium dark:text-white dark:ring-white/[0.12] dark:hover:bg-white/[0.16]"
                     >
                       {copied ? "Copied" : "Copy"}
                     </motion.button>
@@ -217,7 +224,7 @@ export function DirectoryDetailModal({ person, onClose }) {
                   <button
                     type="button"
                     onClick={onClose}
-                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-[#F5F5F5] px-4 text-sm font-medium text-[#161513] ring-1 ring-inset ring-[#161513]/[0.08] transition-colors hover:bg-[#DCDCDA] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:ring-white/[0.1]"
+                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-[#F8F7FF] px-4 text-sm font-medium text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 transition-colors hover:bg-[#B8B8FF]/25 dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:ring-white/[0.1]"
                   >
                     Close
                   </button>

@@ -1873,7 +1873,7 @@ export const TeamMemberCard = React.forwardRef<
         onPointerLeave={onPhotoLeave}
       >
         <motion.div
-          className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[#F5F5F5] dark:bg-black"
+          className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[#F8F7FF] dark:bg-black"
           style={{ rotateX: rx, rotateY: ry }}
           initial={
             still ? false : { opacity: 0, scale: 1.06, filter: "blur(8px)" }
@@ -1892,8 +1892,8 @@ export const TeamMemberCard = React.forwardRef<
               style={{ scale: zoom }}
             />
           ) : (
-            <div className="relative flex size-full flex-col items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(255,221,0,0.28),transparent_65%),linear-gradient(135deg,#F6EFE9_0%,#F5F5F5_100%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(192,132,252,0.22),transparent_65%),linear-gradient(135deg,#171717_0%,#050505_100%)]">
-              <span className="grid size-20 place-items-center rounded-full bg-[#FFDD00] text-2xl font-bold tracking-tight text-black ring-1 ring-inset ring-[#161513]/10 dark:bg-white/[0.12] dark:text-white dark:ring-white/[0.15]">
+            <div className="relative flex size-full flex-col items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(147,129,255,0.22),transparent_65%),linear-gradient(135deg,#F8F7FF_0%,#EFEFFE_100%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(147,129,255,0.22),transparent_65%),linear-gradient(135deg,#171717_0%,#050505_100%)]">
+              <span className="grid size-20 place-items-center rounded-full bg-[#B8B8FF]/45 text-2xl font-bold tracking-tight text-[#161513] ring-1 ring-inset ring-[#9381FF]/20 dark:bg-white/[0.12] dark:text-white dark:ring-white/[0.15]">
                 {getMemberInitials(name)}
               </span>
               <span className="mt-3 font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#57544D] dark:text-[#A1A1A1]">
@@ -1957,14 +1957,14 @@ export const TeamMemberCard = React.forwardRef<
             <p className="truncate text-lg font-semibold tracking-tight text-[#161513] dark:text-white">
               {name}
             </p>
-            <p className="truncate text-sm font-medium text-[#57544D] dark:text-[#C084FC]">
+            <p className="truncate text-sm font-medium text-[#57544D] dark:text-[#B8B8FF]">
               {role}
             </p>
           </div>
           {phoneNumber ? (
             <a
               href={`tel:${phoneNumber}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#FFDD00] px-3.5 text-sm font-semibold text-black ring-1 ring-inset ring-[#161513]/10 transition-colors duration-200 hover:bg-[#f5d400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#161513] dark:bg-white dark:font-medium dark:text-black dark:hover:bg-[#FAFAFA]/90"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#9381FF] px-3.5 text-sm font-semibold text-white ring-1 ring-inset ring-[#9381FF]/20 transition-colors duration-200 hover:bg-[#826EF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9381FF] dark:bg-white dark:font-medium dark:text-black dark:hover:bg-[#FAFAFA]/90"
             >
               <svg
                 aria-hidden="true"
@@ -2055,7 +2055,7 @@ export const TeamMemberCard = React.forwardRef<
               {(roomAndRoll || phoneNumber || hideConnect) && (
                 <motion.div
                   variants={REVEAL}
-                  className="mt-3.5 divide-y divide-[#161513]/[0.08] rounded-[10px] bg-[#F5F5F5] ring-1 ring-inset ring-[#161513]/[0.06] dark:divide-white/[0.08] dark:bg-black/50 dark:ring-white/[0.08]"
+                  className="mt-3.5 divide-y divide-[#161513]/[0.08] rounded-xl bg-[#F8F7FF] ring-1 ring-inset ring-[#B8B8FF]/35 dark:divide-white/[0.08] dark:bg-black/50 dark:ring-white/[0.08]"
                 >
                   {roomAndRoll && (
                     <div className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
@@ -2079,7 +2079,7 @@ export const TeamMemberCard = React.forwardRef<
                         <button
                           type="button"
                           onClick={copyPhone}
-                          className="cursor-pointer rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#57544D] ring-1 ring-inset ring-[#161513]/10 transition-colors hover:bg-[#FFDD00] hover:text-black dark:bg-white/10 dark:text-[#FAFAFA] dark:ring-white/10 dark:hover:bg-white dark:hover:text-black"
+                          className="cursor-pointer rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#57544D] ring-1 ring-inset ring-[#161513]/10 transition-colors hover:bg-[#9381FF] hover:text-white dark:bg-white/10 dark:text-[#FAFAFA] dark:ring-white/10 dark:hover:bg-white dark:hover:text-black"
                         >
                           {copiedPhone ? "Copied" : "Copy"}
                         </button>

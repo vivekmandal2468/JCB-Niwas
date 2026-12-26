@@ -17,14 +17,22 @@ export const TICKET_FLOORS = [
 ];
 
 export const TICKET_TABS = {
-  live: ["open", "reopened"],
-  resolved: ["resolved", "closed"],
+  live: ["open", "resolved", "reopened"],
+  past: ["closed"],
 };
 
 export const TICKET_SORTS = new Set(["newest", "oldest", "upvotes"]);
 
 export const DAILY_TICKET_LIMIT = 2;
+export const DAILY_TICKET_LIMIT_OVERRIDES = {
+  "vivekkumarmandal_23se176@dtu.ac.in": 15,
+};
 export const MAX_REOPEN_COUNT = 2;
+
+export function getDailyTicketLimit(email = "") {
+  const normalized = String(email).trim().toLowerCase();
+  return DAILY_TICKET_LIMIT_OVERRIDES[normalized] ?? DAILY_TICKET_LIMIT;
+}
 export const TICKET_PHOTO_BUCKET = "ticket-photos";
 
 const CATEGORY_SET = new Set(TICKET_CATEGORIES.map((c) => c.id));

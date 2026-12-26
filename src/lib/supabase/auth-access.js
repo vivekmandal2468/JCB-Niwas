@@ -20,16 +20,7 @@ export async function checkAuthEmailAccess(email) {
     };
   }
 
-  // Fast-path: DTU student emails are always allowed without waiting on admin_allowlist
-  if (isDtuEmail(normalized)) {
-    return {
-      allowed: true,
-      isDtu: true,
-      preapprovedRole: null,
-      reason: null,
-    };
-  }
-
+  const dtu = isDtuEmail(normalized);
   const admin = createAdminClient();
 
   const [{ data: allowRow }, { data: profileRow }] = await Promise.all([
@@ -47,10 +38,10 @@ export async function checkAuthEmailAccess(email) {
       : null) ??
     (allowRow && PRIVILEGED_ROLES.has(allowRow.role) ? allowRow.role : null);
 
-  if (preapprovedRole) {
+  if (dtu || preapprovedRole) {
     return {
       allowed: true,
-      isDtu: false,
+      isDtu: dtu,
       preapprovedRole,
       reason: null,
     };

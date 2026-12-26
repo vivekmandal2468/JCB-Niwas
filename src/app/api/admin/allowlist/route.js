@@ -11,7 +11,6 @@ export async function POST(request) {
 
   const body = await request.json().catch(() => ({}));
   const email = normalizeEmail(body?.email);
-  const note = String(body?.note ?? "").trim().slice(0, 120);
 
   if (!email || !email.includes("@")) {
     return NextResponse.json(
@@ -36,11 +35,8 @@ export async function POST(request) {
 
   const { data: entry, error } = await admin
     .from("admin_allowlist")
-    .upsert(
-      { email, role: "admin", ...(note ? { note } : {}) },
-      { onConflict: "email" },
-    )
-    .select("email, role, note, created_at")
+    .upsert({ email, role: "admin" }, { onConflict: "email" })
+    .select("email, role")
     .single();
 
   if (error) {
@@ -51,12 +47,12 @@ export async function POST(request) {
   const { data: existingProfile } = await admin
     .from("profiles")
     .select("id, role")
-    .eq("email", email)
+    .ilike("email", email)
     .maybeSingle();
 
   let updatedResident = null;
   if (existingProfile && existingProfile.role === "student") {
-    const { data: promoted } = await admin
+    const { data: promoted, error: promoteError } = await admin
       .from("profiles")
       .update({ role: "admin" })
       .eq("id", existingProfile.id)
@@ -64,6 +60,9 @@ export async function POST(request) {
         "id, email, full_name, roll_no, branch, room_no, phone, avatar_url, role, created_at",
       )
       .single();
+    if (promoteError) {
+      return NextResponse.json({ error: promoteError.message }, { status: 500 });
+    }
     updatedResident = promoted ?? null;
   }
 

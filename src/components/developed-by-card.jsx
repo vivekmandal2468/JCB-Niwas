@@ -73,7 +73,7 @@ export function DevelopedByCard() {
         onClick={() => setTapped((prev) => !prev)}
       >
         <motion.div
-          className="relative h-[340px] w-full overflow-hidden rounded-[18px] bg-gradient-to-b from-[#FFDD00]/35 via-[#ffd1a8]/28 to-[#EAE8E3] ring-1 ring-inset ring-[#161513]/[0.06] sm:h-[380px] dark:bg-[#0B0B0B] dark:bg-none dark:ring-white/[0.08]"
+          className="relative h-[340px] w-full overflow-hidden rounded-[18px] bg-gradient-to-b from-[#9381FF]/25 via-[#B8B8FF]/30 to-[#F8F7FF] ring-1 ring-inset ring-[#161513]/[0.06] sm:h-[380px] dark:bg-[#0B0B0B] dark:bg-none dark:ring-white/[0.08]"
           style={{ rotateX: rx, rotateY: ry }}
           initial={
             still ? false : { opacity: 0, scale: 1.06, filter: "blur(8px)" }
@@ -83,7 +83,7 @@ export function DevelopedByCard() {
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-10 left-1/2 size-56 -translate-x-1/2 rounded-full bg-white/75 blur-2xl dark:bg-[#C084FC]/24"
+            className="pointer-events-none absolute -top-10 left-1/2 size-56 -translate-x-1/2 rounded-full bg-white/75 blur-2xl dark:bg-[#9381FF]/24"
           />
 
           <motion.img
@@ -95,7 +95,7 @@ export function DevelopedByCard() {
           />
 
           <PhotoPixels
-            color={isDark ? "#C084FC" : "#FFDD00"}
+            color={isDark ? "#B8B8FF" : "#9381FF"}
             quiet={quiet}
             still={still}
             cell={6}
@@ -126,7 +126,7 @@ export function DevelopedByCard() {
           aria-hidden="true"
           viewBox="0 0 24 24"
           fill="currentColor"
-          className="size-3.5 text-[#E5484D] dark:text-[#C084FC]"
+          className="size-3.5 text-[#9381FF] dark:text-[#B8B8FF]"
         >
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
         </svg>

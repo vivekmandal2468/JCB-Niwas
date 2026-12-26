@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { DAILY_TICKET_LIMIT } from "@/lib/tickets";
+import { getDailyTicketLimit } from "@/lib/tickets";
 
 export const TICKET_SELECT = `
   id,
@@ -63,8 +63,9 @@ export async function getAuthenticatedResident() {
 /**
  * Computes how many tickets the user has raised in the rolling 24h window.
  */
-export async function getDailyTicketQuota(supabase, userId) {
+export async function getDailyTicketQuota(supabase, userId, userEmail = "") {
   const windowStart = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const limit = getDailyTicketLimit(userEmail);
 
   const { data } = await supabase
     .from("tickets")
@@ -75,7 +76,7 @@ export async function getDailyTicketQuota(supabase, userId) {
 
   const recent = Array.isArray(data) ? data : [];
   const used = recent.length;
-  const remaining = Math.max(0, DAILY_TICKET_LIMIT - used);
+  const remaining = Math.max(0, limit - used);
   const oldestAt = recent[0]?.created_at
     ? new Date(recent[0].created_at).getTime()
     : null;
@@ -85,7 +86,7 @@ export async function getDailyTicketQuota(supabase, userId) {
       : null;
 
   return {
-    limit: DAILY_TICKET_LIMIT,
+    limit,
     used,
     remaining,
     nextSlotAt,

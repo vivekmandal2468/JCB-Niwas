@@ -3,12 +3,14 @@ import { Resend } from "resend";
 import { getTicketPhotoUrl } from "@/lib/image-compress";
 import { getSiteUrl } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { runQuotaCleanup } from "@/lib/supabase/cleanup";
 import { getTicketCategoryLabel, getTicketFloorLabel } from "@/lib/tickets";
 
 /**
  * Scheduled lifecycle endpoint (protected by CRON_SECRET):
  * 1. Auto-closes tickets resolved > 24h ago without student rejection.
- * 2. Emails Hostel Warden via Resend once per ticket that crosses 48h unresolved.
+ * 2. Emails Hostel Warden via Resend once per ticket that crosses 3 days (72h) unresolved.
+ * 3. Cleans up stale photos, dismissed reports, expired announcements, and old closed tickets.
  */
 export async function POST(request) {
   const secret = process.env.CRON_SECRET;
@@ -20,7 +22,7 @@ export async function POST(request) {
   const admin = createAdminClient();
   const now = new Date();
   const cutoff24h = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const cutoff48h = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString();
+  const cutoff72h = new Date(now.getTime() - 72 * 60 * 60 * 1000).toISOString();
 
   // 1. Auto-close unverified resolved tickets after 24 hours
   const { data: closedRows, error: closeError } = await admin
@@ -34,7 +36,7 @@ export async function POST(request) {
     return NextResponse.json({ error: closeError.message }, { status: 500 });
   }
 
-  // 2. Escalate live tickets older than 48h once
+  // 2. Escalate live tickets older than 3 days (72h) once
   let escalatedCount = 0;
   const resendKey = process.env.RESEND_API_KEY;
   const wardenEmail = process.env.WARDEN_EMAIL;
@@ -57,7 +59,7 @@ export async function POST(request) {
       )
       .in("status", ["open", "reopened"])
       .is("warden_escalated_at", null)
-      .lte("created_at", cutoff48h)
+      .lte("created_at", cutoff72h)
       .limit(20);
 
     if (Array.isArray(overdue) && overdue.length > 0) {
@@ -71,9 +73,9 @@ export async function POST(request) {
         const { error: mailError } = await resend.emails.send({
           from: fromEmail,
           to: wardenEmail,
-          subject: `[48h+ Escalation] ${ticket.title}`,
+          subject: `[3d+ Escalation] ${ticket.title}`,
           text: [
-            `A hostel issue has remained unresolved for over 48 hours:`,
+            `A hostel issue has remained unresolved for over 3 days (72+ hours):`,
             ``,
             `Title: ${ticket.title}`,
             `Category: ${getTicketCategoryLabel(ticket.category)}`,
@@ -98,9 +100,12 @@ export async function POST(request) {
     }
   }
 
+  const cleanup = await runQuotaCleanup(admin);
+
   return NextResponse.json({
     ok: true,
     autoClosed: closedRows?.length ?? 0,
     escalatedToWarden: escalatedCount,
+    cleanup,
   });
 }

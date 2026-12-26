@@ -34,7 +34,7 @@ export function LegalPage({ eyebrow, title, summary, updated, sections }) {
           </span>
         </div>
 
-        <div className="rounded-3xl bg-[#F5F5F5] p-6 ring-1 ring-inset ring-[#161513]/[0.08] sm:p-8 dark:bg-[#171717] dark:ring-white/[0.1]">
+        <div className="rounded-3xl bg-[#F8F7FF] p-6 ring-1 ring-inset ring-[#B8B8FF]/45 sm:p-8 dark:bg-[#171717] dark:ring-white/[0.1]">
           <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
             Last updated · {updated}
           </p>

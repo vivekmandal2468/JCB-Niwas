@@ -26,13 +26,17 @@ export async function GET(request) {
   const { searchParams } = request.nextUrl;
 
   const rawTab = (searchParams.get("tab") || "live").toLowerCase();
-  const tab = rawTab === "resolved" ? "resolved" : "live";
+  const tab = rawTab === "past" || rawTab === "resolved" ? "past" : "live";
 
   const rawSort = (searchParams.get("sort") || "newest").toLowerCase();
   const sort = TICKET_SORTS.has(rawSort) ? rawSort : "newest";
 
   const rawCategory = (searchParams.get("category") || "").trim().toUpperCase();
   const rawFloor = (searchParams.get("floor") || "").trim().toUpperCase();
+  const rawQuery = (searchParams.get("q") || "")
+    .trim()
+    .replace(/[%_,()]/g, " ")
+    .slice(0, 80);
 
   const parsedLimit = Number.parseInt(searchParams.get("limit") || "15", 10);
   const limit = Number.isFinite(parsedLimit)
@@ -53,6 +57,11 @@ export async function GET(request) {
   if (ALLOWED_FLOORS.has(rawFloor)) {
     query = query.eq("floor", rawFloor);
   }
+  if (rawQuery.length >= 2) {
+    query = query.or(
+      `title.ilike.%${rawQuery}%,description.ilike.%${rawQuery}%,spot.ilike.%${rawQuery}%`,
+    );
+  }
 
   if (sort === "upvotes") {
     query = query
@@ -68,7 +77,7 @@ export async function GET(request) {
 
   const [{ data, count, error }, dailyQuota] = await Promise.all([
     query,
-    getDailyTicketQuota(supabase, user.id),
+    getDailyTicketQuota(supabase, user.id, user.email),
   ]);
 
   if (error) {
@@ -123,7 +132,7 @@ export async function POST(request) {
     );
   }
 
-  const dailyQuota = await getDailyTicketQuota(supabase, user.id);
+  const dailyQuota = await getDailyTicketQuota(supabase, user.id, user.email);
 
   return NextResponse.json(
     {

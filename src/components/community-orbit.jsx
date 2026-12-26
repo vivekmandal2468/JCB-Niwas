@@ -51,7 +51,7 @@ export function CommunityOrbit({ inviteUrl = WHATSAPP_COMMUNITY_URL }) {
           members={COMMUNITY_MEMBERS}
           logo={<CommunityMark />}
           joinEvery={3.2}
-          className="w-full rounded-[16px] bg-[#F5F5F5] text-[#161513] shadow-none ring-1 ring-inset ring-[#161513]/[0.08] dark:bg-[#171717] dark:text-white dark:ring-white/[0.1]"
+          className="w-full rounded-3xl bg-[#F8F7FF] text-[#161513] shadow-none ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-[#171717] dark:text-white dark:ring-white/[0.1]"
         />
       </Container>
     </section>

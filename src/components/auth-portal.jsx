@@ -24,7 +24,7 @@ function JcbEmblem() {
       <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" className="size-8">
         <path
           d="M19.5 8.5V17.2C19.5 20.95 16.55 23.5 12.9 23.5C10.5 23.5 8.65 22.25 7.9 20.3"
-          className="stroke-[#FFDD00] dark:stroke-white"
+          className="stroke-[#9381FF] dark:stroke-white"
           strokeWidth="3"
           strokeLinecap="round"
         />
@@ -38,7 +38,7 @@ function JcbEmblem() {
           cx="23.5"
           cy="9.5"
           r="2.2"
-          className="fill-[#E5484D] dark:fill-[#C084FC]"
+          className="fill-[#B8B8FF] dark:fill-[#9381FF]"
         />
       </svg>
     </span>
@@ -376,7 +376,7 @@ export function AuthPortal({ defaultMode = "signin" }) {
               {/* Live DTU Email Extraction Preview */}
               <div className="mt-4 min-h-7 max-w-[380px] text-center">
                 {dtuPreview?.isDtu && dtuPreview.rollNo ? (
-                  <span className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[#F5F5F5] px-3 py-1 font-mono text-[11px] text-[#161513] ring-1 ring-inset ring-[#161513]/[0.08] dark:bg-[#171717] dark:text-[#FAFAFA] dark:ring-white/[0.1]">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[#F8F7FF] px-3 py-1 font-mono text-[11px] text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-[#171717] dark:text-[#FAFAFA] dark:ring-white/[0.1]">
                     <span className="size-1.5 rounded-full bg-emerald-500" />
                     {dtuPreview.fullName && (
                       <span className="font-sans font-medium">
@@ -391,7 +391,7 @@ export function AuthPortal({ defaultMode = "signin" }) {
                     )}
                   </span>
                 ) : dtuPreview && !dtuPreview.isDtu ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F5] px-3 py-1 font-mono text-[11px] text-[#57544D] ring-1 ring-inset ring-[#161513]/[0.08] dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F8F7FF] px-3 py-1 font-mono text-[11px] text-[#57544D] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1]">
                     Use <strong className="text-[#161513] dark:text-white">@dtu.ac.in</strong> (authorized Admins exempt)
                   </span>
                 ) : (
