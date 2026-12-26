@@ -297,7 +297,7 @@ function resolveLetterCode(code) {
 }
 
 /**
- * Parses a DTU roll token either with slashes ("23/SE/176") or compact ("23se176").
+ * Parses a DTU roll token either with slashes ("24/CO/042") or compact ("24co042").
  */
 export function parseDtuRollToken(rawToken) {
   const token = String(rawToken ?? "").trim();
@@ -329,7 +329,7 @@ export function parseDtuRollToken(rawToken) {
     };
   }
 
-  // Compact email format without slashes (e.g., "23se176", "2k22ae502", "26a1001")
+  // Compact email format without slashes (e.g., "24co042", "2k22ae502", "26a1001")
   const compact = token.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const prefixMatch = /^(2K\d{2}|\d{2})([A-Z0-9]+)$/.exec(compact);
   if (!prefixMatch) return null;
@@ -387,7 +387,7 @@ function formatNameSlug(slug) {
   const words = cleaned.split(" ").flatMap((token) => {
     const cleanAlpha = token.replace(/[^a-zA-Z]/g, "");
     if (!cleanAlpha) return [];
-    // Segment concatenated lowercase DTU name strings (e.g. "vivekkumarmandal")
+    // Segment concatenated lowercase DTU name strings (e.g. "aaravkumargupta")
     return segmentConcatenatedWord(cleanAlpha);
   });
 
@@ -437,7 +437,7 @@ export function parseDtuEmail(email, metadata = {}) {
       parsedRoll = parsed;
     }
   } else if (isDtu) {
-    // Fallback if email is formatted without underscore like name23se176@dtu.ac.in
+    // Fallback if email is formatted without underscore like name24co042@dtu.ac.in
     const tailMatch = /^(.*?)((?:2k\d{2}|\d{2})(?:[a-z]{2,7}|[ab]\d{1,2})\d{1,3})$/i.exec(
       localPart
     );

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Megaphone, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -11,6 +11,7 @@ import {
   useScroll,
   useTransform,
 } from "motion/react";
+import { AnnouncementStack } from "@/components/announcement-stack";
 import { Container } from "@/components/container";
 import {
   CylindricalRollerProvider,
@@ -21,13 +22,14 @@ import { HoldToConfirm } from "@/components/hold-to-confirm";
 import {
   MissingRoomReminder,
   NotificationBell,
+  seedHostelDigest,
 } from "@/components/hostel-alerts-layer";
 import { LiquidDots, Loader } from "@/components/loader";
+import { SwipeDismissCard, SwipeDismissModal } from "@/components/swipe-dismiss";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketComposeModal } from "@/components/ticket-compose-modal";
 import { notifyToast, refreshHostelAlerts } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
-import { TICKET_CATEGORIES, TICKET_FLOORS } from "@/lib/tickets";
 
 function getInitials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -191,13 +193,9 @@ export function FeedPortal({
   const [dailyQuota, setDailyQuota] = useState(initialDailyQuota);
 
   const [announcements] = useState(initialAnnouncements);
-  const [showAllNotices, setShowAllNotices] = useState(false);
 
   const [tab, setTab] = useState("live");
   const [sort, setSort] = useState("newest");
-  const [floorFilter, setFloorFilter] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
   const [controlsOpen, setControlsOpen] = useState(false);
   const controlsRef = useRef(null);
 
@@ -227,6 +225,15 @@ export function FeedPortal({
   const [lightbox, setLightbox] = useState(null);
 
   useEffect(() => {
+    if (viewerId) {
+      seedHostelDigest({
+        signedIn: true,
+        announcements,
+      });
+    }
+  }, [viewerId, announcements]);
+
+  useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
 
@@ -245,9 +252,6 @@ export function FeedPortal({
     async ({
       nextTab = tab,
       nextSort = sort,
-      nextFloor = floorFilter,
-      nextCategory = categoryFilter,
-      nextQuery = searchQuery,
       offset = 0,
       append = false,
     } = {}) => {
@@ -267,9 +271,6 @@ export function FeedPortal({
           limit: "15",
           offset: String(offset),
         });
-        if (nextFloor) params.set("floor", nextFloor);
-        if (nextCategory) params.set("category", nextCategory);
-        if (nextQuery.trim().length >= 2) params.set("q", nextQuery.trim());
 
         const res = await fetch(`/api/tickets?${params.toString()}`, {
           signal: append ? undefined : abortRef.current?.signal,
@@ -295,7 +296,7 @@ export function FeedPortal({
         setLoadingMore(false);
       }
     },
-    [tab, sort, floorFilter, categoryFilter, searchQuery]
+    [tab, sort]
   );
 
   function handleSelectTab(nextTab) {
@@ -304,21 +305,11 @@ export function FeedPortal({
     fetchFeed({ nextTab, offset: 0, append: false });
   }
 
-  function applySortOrFilter({
-    nextSort = sort,
-    nextFloor = floorFilter,
-    nextCategory = categoryFilter,
-    nextQuery = searchQuery,
-  }) {
+  function applySort(nextSort) {
     setSort(nextSort);
-    setFloorFilter(nextFloor);
-    setCategoryFilter(nextCategory);
-    setSearchQuery(nextQuery);
+    setControlsOpen(false);
     fetchFeed({
       nextSort,
-      nextFloor,
-      nextCategory,
-      nextQuery,
       offset: 0,
       append: false,
     });
@@ -551,11 +542,7 @@ export function FeedPortal({
     handleSelectTab(clickedTab);
   }
 
-  const hasActiveFilter =
-    sort !== "newest" ||
-    Boolean(floorFilter) ||
-    Boolean(categoryFilter) ||
-    searchQuery.trim().length > 0;
+  const hasCustomSort = sort !== "newest";
 
   return (
     <section className="flex flex-1 flex-col pb-48 pt-2 sm:pb-52 sm:pt-3">
@@ -579,275 +566,137 @@ export function FeedPortal({
         >
           <div className="relative flex w-full items-center justify-center">
             <div className="absolute left-0">
-              <NotificationBell />
+              <NotificationBell
+                defaultSignedIn={Boolean(viewerId)}
+                fallbackAnnouncements={announcements}
+              />
             </div>
 
             <GooeyFeedTabs activeTab={tab} onClickTab={handleGooeyTabClick} />
 
             <button
               type="button"
-              aria-label="Sort and filter feed"
+              aria-label="Sort feed"
               aria-expanded={controlsOpen}
               onClick={() => {
                 playCue("select", { emphasis: "subtle" });
                 setControlsOpen((prev) => !prev);
               }}
               className={`absolute right-0 grid size-9 cursor-pointer place-items-center rounded-full ring-1 ring-inset transition-colors ${
-                controlsOpen || hasActiveFilter
+                controlsOpen || hasCustomSort
                   ? "bg-[#9381FF] text-white ring-[#9381FF]"
                   : "bg-[#F8F7FF] text-[#161513] ring-[#B8B8FF]/45 hover:bg-[#B8B8FF]/25 dark:bg-[#171717] dark:text-[#FAFAFA] dark:ring-white/[0.08] dark:hover:bg-white/[0.12]"
               }`}
             >
-              <SlidersHorizontal className="size-4" />
-              {hasActiveFilter && !controlsOpen && (
+              <ArrowUpDown className="size-4" />
+              {hasCustomSort && !controlsOpen && (
                 <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-white ring-2 ring-[#9381FF]" />
               )}
             </button>
           </div>
 
-          {/* Compact Floating Sort & Filter Popover */}
+          {/* Compact Floating Sort Popover (slide to close) */}
           <AnimatePresence>
             {controlsOpen && (
-              <motion.div
-                initial={
-                  reduced
-                    ? false
-                    : { opacity: 0, y: -6, scale: 0.97, filter: "blur(4px)" }
-                }
-                animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                exit={
-                  reduced
-                    ? undefined
-                    : { opacity: 0, y: -6, scale: 0.97, filter: "blur(4px)" }
-                }
-                transition={{ duration: 0.2 }}
-                className="mt-2.5 w-full max-w-[440px] rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_18px_40px_-14px_rgba(0,0,0,0.22)] ring-1 ring-[#161513]/[0.08] dark:bg-[#171717] dark:ring-white/[0.12]"
+              <SwipeDismissCard
+                onDismiss={() => setControlsOpen(false)}
+                className="mt-2.5 w-full max-w-[340px]"
               >
-                {/* Search bar */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    applySortOrFilter({ nextQuery: searchQuery });
-                  }}
-                  className="flex items-center gap-2 rounded-full bg-[#F8F7FF] px-3.5 py-2 ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-black/60 dark:ring-white/[0.1]"
+                <motion.div
+                  initial={
+                    reduced
+                      ? false
+                      : { opacity: 0, y: -6, scale: 0.97, filter: "blur(4px)" }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+                  exit={
+                    reduced
+                      ? undefined
+                      : { opacity: 0, y: -6, scale: 0.97, filter: "blur(4px)" }
+                  }
+                  transition={{ duration: 0.2 }}
+                  className="w-full rounded-3xl bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_18px_40px_-14px_rgba(0,0,0,0.22)] ring-1 ring-[#161513]/[0.08] dark:bg-[#171717] dark:ring-white/[0.12]"
                 >
-                  <Search className="size-3.5 shrink-0 text-[#9381FF]" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSearchQuery(val);
-                      if (val === "" || val.trim().length >= 2) {
-                        fetchFeed({ nextQuery: val, offset: 0, append: false });
-                      }
-                    }}
-                    placeholder="Search title, spot, description..."
-                    className="w-full bg-transparent text-[12.5px] text-[#161513] outline-none placeholder:text-[#57544D]/60 dark:text-white dark:placeholder:text-[#A1A1A1]/50"
-                  />
-                  {searchQuery && (
+                <div className="flex items-center justify-between px-1 pb-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
+                    Sort Feed
+                  </span>
+                  {hasCustomSort && (
                     <button
                       type="button"
-                      aria-label="Clear search"
-                      onClick={() => applySortOrFilter({ nextQuery: "" })}
-                      className="cursor-pointer text-[#57544D] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
+                      onClick={() => applySort("newest")}
+                      className="cursor-pointer font-mono text-[10.5px] text-[#9381FF] hover:underline dark:text-[#B8B8FF]"
                     >
-                      <X className="size-3.5" />
+                      Reset
                     </button>
                   )}
-                </form>
-
-                {/* Sort segmented chips */}
-                <div className="mt-3">
-                  <div className="flex items-center justify-between px-1 pb-1.5">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
-                      Sort
-                    </span>
-                    {hasActiveFilter && (
+                </div>
+                <div className="flex gap-1 rounded-full bg-[#F8F7FF] p-1 ring-1 ring-inset ring-[#B8B8FF]/35 dark:bg-black/60 dark:ring-white/[0.08]">
+                  {[
+                    { id: "newest", label: "Newest" },
+                    { id: "upvotes", label: "Most Upvoted" },
+                    { id: "oldest", label: "Oldest" },
+                  ].map((opt) => {
+                    const active = sort === opt.id;
+                    return (
                       <button
+                        key={opt.id}
                         type="button"
-                        onClick={() => {
-                          applySortOrFilter({
-                            nextSort: "newest",
-                            nextFloor: "",
-                            nextCategory: "",
-                            nextQuery: "",
-                          });
-                        }}
-                        className="cursor-pointer font-mono text-[10.5px] text-[#9381FF] hover:underline dark:text-[#B8B8FF]"
+                        onClick={() => applySort(opt.id)}
+                        className={`flex-1 cursor-pointer rounded-full px-2.5 py-1.5 text-[11.5px] font-medium transition-colors ${
+                          active
+                            ? "bg-[#9381FF] text-white"
+                            : "text-[#57544D] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
+                        }`}
                       >
-                        Reset all
+                        {opt.label}
                       </button>
-                    )}
-                  </div>
-                  <div className="flex gap-1 rounded-full bg-[#F8F7FF] p-1 ring-1 ring-inset ring-[#B8B8FF]/35 dark:bg-black/60 dark:ring-white/[0.08]">
-                    {[
-                      { id: "newest", label: "Newest" },
-                      { id: "upvotes", label: "Most Upvoted" },
-                      { id: "oldest", label: "Oldest" },
-                    ].map((opt) => {
-                      const active = sort === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => applySortOrFilter({ nextSort: opt.id })}
-                          className={`flex-1 cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                            active
-                              ? "bg-[#9381FF] text-white"
-                              : "text-[#57544D] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    );
+                  })}
                 </div>
-
-                {/* Floor filter pills */}
-                <div className="mt-3">
-                  <p className="px-1 pb-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
-                    Floor
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[{ id: "", label: "All" }, ...TICKET_FLOORS].map((fl) => {
-                      const active = floorFilter === fl.id;
-                      return (
-                        <button
-                          key={fl.id || "all-floors"}
-                          type="button"
-                          onClick={() =>
-                            applySortOrFilter({ nextFloor: fl.id })
-                          }
-                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset transition-colors ${
-                            active
-                              ? "bg-[#161513] text-white ring-[#161513] dark:bg-white dark:text-black dark:ring-white"
-                              : "bg-[#F8F7FF] text-[#57544D] ring-[#B8B8FF]/45 hover:text-[#161513] dark:bg-black/50 dark:text-[#A1A1A1] dark:ring-white/[0.08] dark:hover:text-white"
-                          }`}
-                        >
-                          {fl.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Category filter pills */}
-                <div className="mt-3">
-                  <p className="px-1 pb-1.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
-                    Category
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[{ id: "", label: "All" }, ...TICKET_CATEGORIES].map(
-                      (cat) => {
-                        const active = categoryFilter === cat.id;
-                        return (
-                          <button
-                            key={cat.id || "all-cats"}
-                            type="button"
-                            onClick={() =>
-                              applySortOrFilter({ nextCategory: cat.id })
-                            }
-                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset transition-colors ${
-                              active
-                                ? "bg-[#9381FF] text-white ring-[#9381FF]"
-                                : "bg-[#F8F7FF] text-[#57544D] ring-[#B8B8FF]/45 hover:text-[#161513] dark:bg-black/50 dark:text-[#A1A1A1] dark:ring-white/[0.08] dark:hover:text-white"
-                            }`}
-                          >
-                            {cat.label}
-                          </button>
-                        );
-                      },
-                    )}
-                  </div>
-                </div>
-              </motion.div>
+                </motion.div>
+              </SwipeDismissCard>
             )}
           </AnimatePresence>
 
-          {/* Feedback Banner */}
+          {/* Feedback Banner (slide or click to dismiss) */}
           <AnimatePresence>
             {banner && (
-              <motion.div
-                initial={reduced ? false : { opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -4 }}
-                role="status"
-                className={`relative z-10 mt-3 flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[12.5px] ring-1 ring-inset ${
-                  banner.type === "error"
-                    ? "bg-[#E5484D]/[0.08] text-[#B4232C] ring-[#E5484D]/25 dark:bg-[#E5484D]/15 dark:text-[#ff9da0]"
-                    : "bg-emerald-500/[0.08] text-emerald-900 ring-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-200"
-                }`}
+              <SwipeDismissCard
+                key={banner.text}
+                onDismiss={() => setBanner(null)}
+                className="relative z-10 mt-3 w-full"
               >
-                <span>{banner.text}</span>
-                <button
-                  type="button"
-                  onClick={() => setBanner(null)}
-                  className="cursor-pointer font-mono text-[11px] opacity-70 hover:opacity-100"
+                <motion.div
+                  initial={reduced ? false : { opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                  role="status"
+                  className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[12.5px] ring-1 ring-inset ${
+                    banner.type === "error"
+                      ? "bg-[#E5484D]/[0.08] text-[#B4232C] ring-[#E5484D]/25 dark:bg-[#E5484D]/15 dark:text-[#ff9da0]"
+                      : "bg-emerald-500/[0.08] text-emerald-900 ring-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-200"
+                  }`}
                 >
-                  Dismiss
-                </button>
-              </motion.div>
+                  <span>{banner.text}</span>
+                  <button
+                    type="button"
+                    onClick={() => setBanner(null)}
+                    className="cursor-pointer font-mono text-[11px] opacity-70 hover:opacity-100"
+                  >
+                    Dismiss
+                  </button>
+                </motion.div>
+              </SwipeDismissCard>
             )}
           </AnimatePresence>
         </div>
 
-        {/* Missing room number nudge + Pinned Official Hostel Announcements */}
-        <div className="space-y-3 px-4 pb-3 sm:px-1">
+        {/* Missing room number nudge + Staggered Official Hostel Announcements */}
+        <div className="space-y-4 px-4 pb-4 sm:px-1">
           <MissingRoomReminder />
 
-          {announcements.length > 0 && (
-            <div className="rounded-3xl bg-[#F8F7FF] p-4 ring-1 ring-inset ring-[#B8B8FF]/55 dark:bg-[#171717] dark:ring-[#9381FF]/35">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#9381FF] dark:text-[#B8B8FF]">
-                  <Megaphone className="size-3.5" />
-                  Official Hostel Notices ({announcements.length})
-                </span>
-                {announcements.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllNotices((prev) => !prev)}
-                    className="cursor-pointer font-mono text-[10.5px] font-medium text-[#57544D] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
-                  >
-                    {showAllNotices
-                      ? "Show latest"
-                      : `+${announcements.length - 1} more`}
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-2.5 space-y-2.5">
-                {(showAllNotices ? announcements : announcements.slice(0, 1)).map(
-                  (ann) => (
-                    <div
-                      key={ann.id}
-                      className="rounded-2xl bg-white p-3.5 ring-1 ring-[#161513]/[0.06] dark:bg-black/50 dark:ring-white/[0.08]"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          {ann.priority === "urgent" && (
-                            <span className="rounded-full bg-[#E5484D]/12 px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase text-[#B4232C] dark:bg-[#E5484D]/20 dark:text-[#ff9da0]">
-                              Urgent
-                            </span>
-                          )}
-                          <h2 className="text-[14px] font-semibold text-[#161513] dark:text-white">
-                            {ann.title}
-                          </h2>
-                        </div>
-                        <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A1A1A1]">
-                          {ann.author?.full_name || "Hostel Staff"}
-                        </span>
-                      </div>
-                      <p className="mt-1 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#57544D] dark:text-[#A1A1A1]">
-                        {ann.body}
-                      </p>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
+          <AnnouncementStack announcements={announcements} />
         </div>
 
         {/* Unified Cylindrical-Roller Feed Stream */}
@@ -983,17 +832,23 @@ export function FeedPortal({
       />
 
       {/* Author Profile Quick-View Modal */}
-      {authorModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          onClick={() => setAuthorModal(null)}
-        >
+      <AnimatePresence>
+        {authorModal && (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[360px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            onClick={() => setAuthorModal(null)}
           >
+            <SwipeDismissModal
+              onClose={() => setAuthorModal(null)}
+              initial={reduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[360px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+            >
             <div className="flex items-center gap-3.5">
               <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#161513] text-[15px] font-semibold text-white dark:bg-white/10">
                 {authorModal.avatar_url ? (
@@ -1052,23 +907,33 @@ export function FeedPortal({
                 Close
               </button>
             </div>
+            </SwipeDismissModal>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Report Post Modal */}
-      {reportModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          onClick={() => !reportBusy && setReportModal(null)}
-        >
-          <form
-            onSubmit={handleSubmitReport}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[400px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+      <AnimatePresence>
+        {reportModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            onClick={() => !reportBusy && setReportModal(null)}
           >
+            <SwipeDismissModal
+              axis="y"
+              showHandle
+              disabled={reportBusy}
+              onClose={() => !reportBusy && setReportModal(null)}
+              initial={reduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[400px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+            >
+              <form onSubmit={handleSubmitReport}>
             <h3 className="text-[16px] font-semibold text-[#161513] dark:text-white">
               Report Post
             </h3>
@@ -1106,23 +971,34 @@ export function FeedPortal({
                 )}
               </button>
             </div>
-          </form>
-        </div>
-      )}
+              </form>
+            </SwipeDismissModal>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Admin Note Modal */}
-      {noteModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          onClick={() => !noteBusy && setNoteModal(null)}
-        >
-          <form
-            onSubmit={handleSubmitNote}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[400px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+      <AnimatePresence>
+        {noteModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            onClick={() => !noteBusy && setNoteModal(null)}
           >
+            <SwipeDismissModal
+              axis="y"
+              showHandle
+              disabled={noteBusy}
+              onClose={() => !noteBusy && setNoteModal(null)}
+              initial={reduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[400px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+            >
+              <form onSubmit={handleSubmitNote}>
             <h3 className="text-[16px] font-semibold text-[#161513] dark:text-white">
               Staff Note
             </h3>
@@ -1159,22 +1035,31 @@ export function FeedPortal({
                 )}
               </button>
             </div>
-          </form>
-        </div>
-      )}
+              </form>
+            </SwipeDismissModal>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Delete Confirmation Modal */}
-      {deleteModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          onClick={() => !deleteBusy && setDeleteModal(null)}
-        >
+      <AnimatePresence>
+        {deleteModal && (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[360px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            onClick={() => !deleteBusy && setDeleteModal(null)}
           >
+            <SwipeDismissModal
+              disabled={deleteBusy}
+              onClose={() => !deleteBusy && setDeleteModal(null)}
+              initial={reduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[360px] rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-[#161513]/[0.1] dark:bg-[#141414] dark:ring-white/[0.12]"
+            >
             <h3 className="text-[16px] font-semibold text-[#161513] dark:text-white">
               Delete this post?
             </h3>
@@ -1203,25 +1088,39 @@ export function FeedPortal({
                 {deleteBusy ? "Deleting..." : "Hold to Delete Post"}
               </HoldToConfirm>
             </div>
+            </SwipeDismissModal>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
-      {/* Fullscreen Photo Lightbox */}
-      {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-        >
-          <img
-            src={lightbox.url}
-            alt={lightbox.title}
-            className="max-h-[85vh] max-w-full rounded-2xl object-contain"
-          />
-        </div>
-      )}
+      {/* Fullscreen Photo Lightbox (slide to close) */}
+      <AnimatePresence>
+        {lightbox && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setLightbox(null)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          >
+            <SwipeDismissModal
+              onClose={() => setLightbox(null)}
+              onClick={(e) => e.stopPropagation()}
+              initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduced ? undefined : { opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.2 }}
+              className="max-h-[85vh] max-w-full"
+            >
+              <img
+                src={lightbox.url}
+                alt={lightbox.title}
+                draggable={false}
+                className="max-h-[85vh] max-w-full rounded-2xl object-contain"
+              />
+            </SwipeDismissModal>
+          </div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

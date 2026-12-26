@@ -1,16 +1,33 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Award,
+  ChevronRight,
+  Database,
+  Flag,
+  Link2,
+  Megaphone,
+  ShieldCheck,
+  ShieldOff,
+  Sparkles,
+  Trash2,
+  UserCheck,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
 import { HoldToConfirm } from "@/components/hold-to-confirm";
 import { LiquidDots } from "@/components/loader";
 import { MorphSearch } from "@/components/morph-search";
+import { PillTabs } from "@/components/pill-tabs";
 import { QuotaGauge } from "@/components/quota-gauge";
+import { SwipeDismissCard } from "@/components/swipe-dismiss";
 import { getTicketPhotoUrl } from "@/lib/image-compress";
 import { notifyToast, refreshHostelAlerts } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
@@ -19,16 +36,103 @@ import { getTicketCategoryLabel, getTicketFloorLabel } from "@/lib/tickets";
 const EASE = [0.22, 1, 0.36, 1];
 
 const TABS = [
-  { id: "council", label: "Student Council" },
-  { id: "maintenance", label: "Complaint Contacts" },
-  { id: "staff", label: "Hostel Staff" },
-  { id: "residents", label: "Residents & Details" },
-  { id: "community", label: "Community Link" },
-  { id: "announcements", label: "Announcements" },
-  { id: "reported", label: "Reported" },
-  { id: "authorize", label: "Make Admin", superAdminOnly: true },
-  { id: "cleanup", label: "Cleanup", superAdminOnly: true },
-  { id: "feedback", label: "Dev Notes", superAdminOnly: true },
+  { id: "residents", label: "Residents & Details", group: "system" },
+  { id: "authorize", label: "Make Admin", group: "system", superAdminOnly: true },
+  { id: "cleanup", label: "Cleanup", group: "system", superAdminOnly: true },
+  { id: "feedback", label: "Dev Notes", group: "system", superAdminOnly: true },
+  { id: "announcements", label: "Announcements", group: "operations" },
+  { id: "reported", label: "Reported", group: "operations" },
+  { id: "council", label: "Student Council", group: "directory" },
+  { id: "maintenance", label: "Complaint Contacts", group: "directory" },
+  { id: "staff", label: "Hostel Staff", group: "directory" },
+  { id: "community", label: "Community Link", group: "directory" },
+];
+
+const WORKSPACE_GROUPS = [
+  {
+    id: "system",
+    title: "Residents & Admin",
+    items: [
+      {
+        id: "residents",
+        label: "Residents & Details",
+        hint: "View, edit, or delete users",
+        icon: Users,
+      },
+      {
+        id: "authorize",
+        label: "Make Admin",
+        hint: "Pre-approve & manage admins",
+        icon: ShieldCheck,
+        superAdminOnly: true,
+      },
+      {
+        id: "cleanup",
+        label: "Cleanup & Quota",
+        hint: "Clear old closed photos",
+        icon: Database,
+        superAdminOnly: true,
+        highlightBadge: true,
+      },
+      {
+        id: "feedback",
+        label: "Dev Notes",
+        hint: "Resident feature requests",
+        icon: Sparkles,
+        superAdminOnly: true,
+        highlightBadge: true,
+      },
+    ],
+  },
+  {
+    id: "operations",
+    title: "Feed & Notices",
+    items: [
+      {
+        id: "announcements",
+        label: "Announcements",
+        hint: "Post or edit feed notices",
+        icon: Megaphone,
+      },
+      {
+        id: "reported",
+        label: "Reported Posts",
+        hint: "Dismiss or remove flags",
+        icon: Flag,
+        highlightBadge: true,
+      },
+    ],
+  },
+  {
+    id: "directory",
+    title: "Home Directory",
+    items: [
+      {
+        id: "council",
+        label: "Student Council",
+        hint: "Reps & room numbers",
+        icon: Award,
+      },
+      {
+        id: "maintenance",
+        label: "Complaint Contacts",
+        hint: "Repair & helpline numbers",
+        icon: Wrench,
+      },
+      {
+        id: "staff",
+        label: "Hostel Staff",
+        hint: "Warden & attendants",
+        icon: UserCheck,
+      },
+      {
+        id: "community",
+        label: "Community Link",
+        hint: "WhatsApp group invite",
+        icon: Link2,
+      },
+    ],
+  },
 ];
 
 const ROLE_STYLES = {
@@ -200,6 +304,13 @@ export function AdminPortal({
     [isSuperAdmin],
   );
 
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested && visibleTabs.some((t) => t.id === requested)) {
+      setActiveTab(requested);
+    }
+  }, [visibleTabs]);
+
   const tabCounts = useMemo(() => {
     return {
       council: contacts.filter((c) => c.category === "STUDENT_COUNCIL").length,
@@ -312,17 +423,36 @@ export function AdminPortal({
     playCue(cue, { emphasis: "subtle" });
   }
 
-  function switchTab(nextTab) {
-    setActiveTab((prev) => {
-      const resolved = prev === nextTab ? null : nextTab;
-      setNewContactDraft(getEmptyContactForm(resolved ?? "council"));
-      return resolved;
-    });
+  function openTab(nextTab) {
+    playCue("select", { emphasis: "subtle" });
+    setActiveTab(nextTab);
+    if (nextTab) {
+      setNewContactDraft(getEmptyContactForm(nextTab));
+    }
     setBanner(null);
     setEditingContactId(null);
     setContactDraft(null);
     setAddingForTab(false);
   }
+
+  const activeGroup = useMemo(() => {
+    if (!activeTab) return null;
+    return (
+      WORKSPACE_GROUPS.find((g) => g.items.some((it) => it.id === activeTab)) ??
+      null
+    );
+  }, [activeTab]);
+
+  const activeGroupPillTabs = useMemo(() => {
+    if (!activeGroup) return [];
+    return activeGroup.items
+      .filter((it) => !it.superAdminOnly || isSuperAdmin)
+      .map((it) => ({
+        id: it.id,
+        label: it.label,
+        badge: tabCounts[it.id] > 0 ? tabCounts[it.id] : undefined,
+      }));
+  }, [activeGroup, isSuperAdmin, tabCounts]);
 
   async function handleAddContact(e) {
     e.preventDefault();
@@ -947,24 +1077,19 @@ export function AdminPortal({
       <Container>
         {/* Top Utility Row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[#57544D] transition-colors hover:bg-[#161513]/[0.05] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:bg-white/[0.08] dark:hover:text-white"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-3.5"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <ArrowLeft className="size-3.5" />
               Home
+            </Link>
+            <Link
+              href="/feed"
+              className="inline-flex items-center rounded-full px-3 py-1.5 text-[12px] font-medium text-[#57544D] transition-colors hover:bg-[#161513]/[0.05] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:bg-white/[0.08] dark:hover:text-white"
+            >
+              Feed
             </Link>
             <Link
               href="/profile"
@@ -988,11 +1113,8 @@ export function AdminPortal({
           <Heading as="h1" size="section">
             Hostel Administration
           </Heading>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#57544D] dark:text-[#A1A1A1]">
-            Edit live Home Page directory cards and update resident details.
-            {isSuperAdmin
-              ? " As Super Admin, you can also promote or demote Admins."
-              : ""}
+          <p className="mt-1 text-[13.5px] leading-relaxed text-[#57544D] dark:text-[#A1A1A1]">
+            Search any resident above or choose a minimal workspace below.
           </p>
         </div>
 
@@ -1017,11 +1139,11 @@ export function AdminPortal({
           </div>
         )}
 
-        {/* Unified MorphSearch + All-in-One Resident Details / Edit / Role / Delete Console */}
+        {/* Unified MorphSearch + Resident Details / Edit / Delete Console */}
         <div className="mt-6">
           <MorphSearch
             items={residentSearchItems}
-            placeholder="Search any resident to view details, edit, authorize, or delete..."
+            placeholder="Search any resident to view details, edit, or delete..."
             limit={6}
             onSelect={(item) => {
               setSelectedAuthResidentId(item.id ?? null);
@@ -1104,7 +1226,7 @@ export function AdminPortal({
                   </button>
                 </div>
 
-                {/* All-in-One Action Row: Edit Details + Super Admin Role + Hold to Delete User */}
+                {/* Action Row: Edit Details + Hold to Delete User */}
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#161513]/[0.1] pt-3.5 dark:border-white/[0.1]">
                   <button
                     type="button"
@@ -1126,49 +1248,6 @@ export function AdminPortal({
                   >
                     {spotlightDraft ? "Cancel Edit" : "Edit Details"}
                   </button>
-
-                  {isSuperAdmin &&
-                    selectedAuthResident.role !== "super_admin" && (
-                      <HoldToConfirm
-                        key={`${selectedAuthResident.role}-${selectedAuthResident.id}`}
-                        disabled={busyResidentId === selectedAuthResident.id}
-                        duration={950}
-                        icon={
-                          selectedAuthResident.role === "admin" ? (
-                            <ShieldOff className="size-4" />
-                          ) : (
-                            <ShieldCheck className="size-4" />
-                          )
-                        }
-                        confirmedLabel={
-                          selectedAuthResident.role === "admin"
-                            ? "Revoked"
-                            : "Authorized"
-                        }
-                        fillClassName={
-                          selectedAuthResident.role === "admin"
-                            ? "bg-[#E5484D] dark:bg-[#E5484D]"
-                            : "bg-[#9381FF] dark:bg-[#9381FF]"
-                        }
-                        onConfirm={() =>
-                          handleRoleChange(
-                            selectedAuthResident,
-                            selectedAuthResident.role === "admin"
-                              ? "student"
-                              : "admin",
-                          )
-                        }
-                        className={
-                          selectedAuthResident.role === "admin"
-                            ? "text-[#B4232C] ring-[#E5484D]/35 dark:text-[#ff9da0]"
-                            : ""
-                        }
-                      >
-                        {selectedAuthResident.role === "admin"
-                          ? "Hold to Revoke Admin"
-                          : "Hold to Make Admin"}
-                      </HoldToConfirm>
-                    )}
 
                   {selectedAuthResident.id !== currentProfile?.id &&
                     selectedAuthResident.role !== "super_admin" &&
@@ -1211,65 +1290,161 @@ export function AdminPortal({
           </AnimatePresence>
         </div>
 
-        {/* Segmented Tabs */}
-        <div className="mt-6 flex flex-wrap gap-1.5 rounded-2xl bg-[#F8F7FF] p-1.5 ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-[#171717] dark:ring-white/[0.08]">
-          {visibleTabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => switchTab(tab.id)}
-                className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
-                  active
-                    ? "text-[#161513] dark:text-white"
-                    : "text-[#57544D] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:text-white"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="jcb-admin-tab-pill"
-                    transition={
-                      reduced
-                        ? { duration: 0 }
-                        : { type: "spring", stiffness: 420, damping: 32 }
-                    }
-                    className="absolute inset-0 rounded-xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-[#161513]/[0.06] dark:bg-white/[0.1] dark:ring-white/[0.1]"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-                <span className="relative z-10 rounded-full bg-[#161513]/[0.06] px-1.5 py-0.5 font-mono text-[10px] dark:bg-white/[0.1]">
-                  {tabCounts[tab.id]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Organized Workspace Hub (when no section is open) OR Active Group PillTabs */}
+        <AnimatePresence mode="wait">
+          {!activeTab ? (
+            <motion.div
+              key="admin-hub"
+              initial={reduced ? false : { opacity: 0, y: 8, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={
+                reduced
+                  ? undefined
+                  : { opacity: 0, y: -6, filter: "blur(4px)" }
+              }
+              transition={{ duration: 0.22, ease: EASE }}
+              className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3"
+            >
+              {WORKSPACE_GROUPS.map((group) => {
+                const items = group.items.filter(
+                  (it) => !it.superAdminOnly || isSuperAdmin,
+                );
+                return (
+                  <div
+                    key={group.id}
+                    className="flex flex-col rounded-[24px] bg-white p-2 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(22,21,19,0.04),0_12px_32px_-16px_rgba(147,129,255,0.22)] dark:bg-[#171717] dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]"
+                  >
+                    <div className="border-b border-dashed border-[#161513]/[0.08] px-3 pb-2.5 pt-2 dark:border-white/[0.08]">
+                      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[#57544D] dark:text-[#A1A1A1]">
+                        {group.title}
+                      </span>
+                    </div>
 
-        {/* Status Toast / Feedback */}
+                    <div className="mt-1.5 flex flex-1 flex-col gap-0.5">
+                      {items.map((item) => {
+                        const Icon = item.icon;
+                        const count = tabCounts[item.id] ?? 0;
+                        const urgentHighlight = item.highlightBadge && count > 0;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => openTab(item.id)}
+                            className="group flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#F8F7FF] dark:hover:bg-white/[0.06]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`grid size-8 shrink-0 place-items-center rounded-xl ring-1 ring-inset transition-colors ${
+                                  urgentHighlight
+                                    ? "bg-[#9381FF] text-white ring-[#9381FF]"
+                                    : "bg-[#F8F7FF] text-[#9381FF] ring-[#B8B8FF]/45 group-hover:bg-white dark:bg-white/[0.06] dark:text-[#B8B8FF] dark:ring-white/[0.08]"
+                                }`}
+                              >
+                                <Icon className="size-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-[13px] font-semibold text-[#161513] dark:text-white">
+                                  {item.label}
+                                </p>
+                                <p className="truncate text-[11px] text-[#57544D] dark:text-[#A1A1A1]">
+                                  {item.hint}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {count > 0 && (
+                                <span
+                                  className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[10px] font-semibold tabular-nums ${
+                                    urgentHighlight
+                                      ? "bg-[#9381FF]/15 text-[#5b47d6] dark:bg-[#9381FF]/25 dark:text-[#B8B8FF]"
+                                      : "bg-[#161513]/[0.06] text-[#57544D] dark:bg-white/[0.08] dark:text-[#A1A1A1]"
+                                  }`}
+                                >
+                                  {count}
+                                </span>
+                              )}
+                              <ChevronRight className="size-3.5 text-[#57544D]/60 transition-transform group-hover:translate-x-0.5 dark:text-[#A1A1A1]/60" />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="admin-active-nav"
+              initial={reduced ? false : { opacity: 0, y: 6, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={
+                reduced
+                  ? undefined
+                  : { opacity: 0, y: -4, filter: "blur(4px)" }
+              }
+              transition={{ duration: 0.2, ease: EASE }}
+              className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <button
+                type="button"
+                onClick={() => openTab(null)}
+                className="inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-[12px] font-medium text-[#161513] shadow-[0_1px_2px_rgba(22,21,19,0.05)] ring-1 ring-inset ring-[#161513]/[0.1] transition-colors hover:bg-[#F8F7FF] dark:bg-[#171717] dark:text-white dark:ring-white/[0.12] dark:hover:bg-white/[0.08]"
+              >
+                <ArrowLeft className="size-3.5 text-[#9381FF]" />
+                <span>All Sections</span>
+                {activeGroup && (
+                  <span className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A1A1A1]">
+                    · {activeGroup.title}
+                  </span>
+                )}
+              </button>
+
+              {activeGroupPillTabs.length > 1 && (
+                <div className="max-w-full overflow-x-auto pb-1">
+                  <PillTabs
+                    tabs={activeGroupPillTabs}
+                    value={activeTab}
+                    onValueChange={(id) => openTab(id)}
+                    label={activeGroup?.title ?? "Workspace tabs"}
+                  />
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Status Toast / Feedback (slide or click to dismiss) */}
         <AnimatePresence>
           {banner && (
-            <motion.div
-              initial={reduced ? false : { opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.2, ease: EASE }}
-              role="status"
-              className={`mt-4 flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[12.5px] ring-1 ring-inset ${
-                banner.type === "error"
-                  ? "bg-[#E5484D]/[0.08] text-[#B4232C] ring-[#E5484D]/25 dark:bg-[#E5484D]/15 dark:text-[#ff9da0]"
-                  : "bg-emerald-500/[0.08] text-emerald-900 ring-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-200"
-              }`}
+            <SwipeDismissCard
+              key={banner.text}
+              onDismiss={() => setBanner(null)}
+              className="mt-4"
             >
-              <span>{banner.text}</span>
-              <button
-                type="button"
-                onClick={() => setBanner(null)}
-                className="cursor-pointer font-mono text-[11px] opacity-70 hover:opacity-100"
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: EASE }}
+                role="status"
+                className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[12.5px] ring-1 ring-inset ${
+                  banner.type === "error"
+                    ? "bg-[#E5484D]/[0.08] text-[#B4232C] ring-[#E5484D]/25 dark:bg-[#E5484D]/15 dark:text-[#ff9da0]"
+                    : "bg-emerald-500/[0.08] text-emerald-900 ring-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-200"
+                }`}
               >
-                Dismiss
-              </button>
-            </motion.div>
+                <span>{banner.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setBanner(null)}
+                  className="cursor-pointer font-mono text-[11px] opacity-70 hover:opacity-100"
+                >
+                  Dismiss
+                </button>
+              </motion.div>
+            </SwipeDismissCard>
           )}
         </AnimatePresence>
 
@@ -1554,7 +1729,7 @@ export function AdminPortal({
 
         {/* COMMUNITY WHATSAPP LINK TAB (Admin & Super Admin) */}
         {activeTab === "community" && (
-          <div className="mt-6 rounded-3xl bg-[#F8F7FF] p-5 ring-1 ring-[#B8B8FF]/45 dark:bg-[#171717] dark:ring-white/[0.1]">
+          <div className="mt-5 rounded-[24px] bg-white p-5 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(22,21,19,0.04),0_12px_32px_-16px_rgba(147,129,255,0.2)] dark:bg-[#171717] dark:ring-white/[0.1]">
             <h2 className="text-[15px] font-semibold text-[#161513] dark:text-white">
               Official WhatsApp Community Invite Link
             </h2>

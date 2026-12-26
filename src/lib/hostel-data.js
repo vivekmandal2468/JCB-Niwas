@@ -200,26 +200,32 @@ export const WHATSAPP_COMMUNITY_URL =
 export const HOSTEL_FAQS = [
   {
     id: "f1",
-    question: "How do I report a room or washroom issue?",
+    question: "Who can sign in to JCB Niwas?",
     answer:
-      "Tap 'Report an Issue' or open the Feed tab and use the floating upload button, sign in with your DTU Google account or email, choose your floor (Ground, First, or Common Area), enter the exact spot, and upload one clear photo.",
+      "Student access is restricted to verified @dtu.ac.in accounts (plus explicitly pre-approved hostel staff and administrators). Your name, roll number, and branch are mapped automatically from your DTU email—just add your room number once in Profile so staff know where to attend your issues.",
   },
   {
     id: "f2",
-    question: "What do the changing colors on the issue timer mean?",
+    question: "How do I report a room, washroom, or common-area issue?",
     answer:
-      "Every issue runs a live elapsed clock: Green (0–12h) is normal active time, Amber (12–36h) signals pending attention, Orange (36–48h) marks urgent priority, and Pulsing Red (48h+) automatically emails the Hostel Warden with your photo.",
+      "Open the Feed tab, tap the floating + button, pick your category and floor (Ground, First, Second, Third, or Common Area), enter the exact spot and details (with an optional photo), then slide to post. To prevent spam, residents can raise up to 2 issues per 24 hours.",
   },
   {
     id: "f3",
     question: "What if staff mark an issue resolved, but the work is incomplete?",
     answer:
-      "Tickets only close when you verify them. You can click 'Confirm Resolved' or 'Reject & Reopen' (up to 2 times) to keep the timer running. If you don't respond within 24 hours, the ticket auto-closes.",
+      "Issues stay in the Live feed with an Awaiting Confirm pill until you respond. Tap Confirm Resolved to close it, or Reject to reopen (up to 2 times) and notify hostel staff immediately. If there is no response within 24 hours, the ticket closes automatically.",
   },
   {
     id: "f4",
-    question: "Can other students see my complaint and resolution time?",
+    question: "Where do notices go after I swipe them away on the Feed?",
     answer:
-      "Yes. Logged-in residents can view open tickets to upvote duplicates (+1 Same Issue), and anyone can inspect the Resolution History page to see how fast past issues were fixed.",
+      "Swiping official notices off the Feed stack or Bell clears your active Feed inbox while keeping them safely saved under Profile → Notifications (with separate Updates and Notices tabs). Swiping cards inside Profile toggles Read/Unread without deleting your history.",
+  },
+  {
+    id: "f5",
+    question: "Is this an official DTU app, and how can I report posts or suggest features?",
+    answer:
+      "No—JCB Niwas is an independent, student-built portal for J.C. Bose Hostel residents and is not an official app of DTU. You can flag spam or inappropriate posts via the ••• menu on any ticket, or message the developer directly using Profile → Request a Feature.",
   },
 ];

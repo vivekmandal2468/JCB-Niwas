@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
+import { SwipeDismissModal } from "@/components/swipe-dismiss";
 import { TeamMemberCard } from "@/components/team-member-card";
 import { HOSTEL_STAFF } from "@/lib/hostel-data";
 import { playCue } from "@/lib/sound";
@@ -172,7 +173,8 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
               className="absolute inset-0 bg-black/50 backdrop-blur-[2px] dark:bg-black/75"
             />
 
-            <motion.div
+            <SwipeDismissModal
+              onClose={closePerson}
               initial={reduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
@@ -207,7 +209,7 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
                 onClose={closePerson}
                 pixelColor="#9381FF"
               />
-            </motion.div>
+            </SwipeDismissModal>
           </div>
         )}
       </AnimatePresence>

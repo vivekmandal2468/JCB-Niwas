@@ -129,20 +129,10 @@ set search_path = public
 as $$
 declare
   recent_count integer;
-  author_email text;
   max_daily integer := 2;
 begin
   -- Serialize concurrent inserts by the same author within this transaction
   perform pg_advisory_xact_lock(hashtext(new.author_id::text));
-
-  select lower(email)
-    into author_email
-    from public.profiles
-   where id = new.author_id;
-
-  if author_email = 'vivekkumarmandal_23se176@dtu.ac.in' then
-    max_daily := 15;
-  end if;
 
   select count(*)
     into recent_count

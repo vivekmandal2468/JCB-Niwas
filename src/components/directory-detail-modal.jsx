@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { SwipeDismissModal } from "@/components/swipe-dismiss";
 import { notifyToast } from "@/lib/notify";
 import { playCue } from "@/lib/sound";
 import { useDynamicDates } from "@/lib/use-dates";
@@ -80,8 +81,9 @@ export function DirectoryDetailModal({ person, onClose }) {
             className="absolute inset-0 bg-black/50 backdrop-blur-[2px] dark:bg-black/75"
           />
 
-          {/* Detail Card matching ProfileCard theme */}
-          <motion.div
+          {/* Detail Card matching ProfileCard theme (slide left/right to remove) */}
+          <SwipeDismissModal
+            onClose={onClose}
             initial={reduced ? false : { opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduced ? undefined : { opacity: 0, y: 8, scale: 0.96 }}
@@ -231,7 +233,7 @@ export function DirectoryDetailModal({ person, onClose }) {
                 )}
               </div>
             </div>
-          </motion.div>
+          </SwipeDismissModal>
         </div>
       )}
     </AnimatePresence>

@@ -144,10 +144,6 @@ export function TicketCard({
                   resolvedAt={ticket.resolved_at}
                   status={ticket.status}
                 />
-                <StatusPill
-                  status={ticket.status}
-                  reopenCount={ticket.reopen_count ?? 0}
-                />
               </div>
               <p className="mt-0.5 text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
                 {authorRoom}
@@ -220,21 +216,7 @@ export function TicketCard({
         </div>
       </RollerBand>
 
-      {/* Row 2: Location & Category Metadata */}
-      <RollerBand className="px-4 pt-2 sm:px-5">
-        <div className="pl-[52px]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] text-[#57544D] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-white/[0.06] dark:text-[#A1A1A1] dark:ring-white/[0.08]">
-              {getTicketFloorLabel(ticket.floor)} · {ticket.spot}
-            </span>
-            <span className="rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:ring-white/[0.08]">
-              {getTicketCategoryLabel(ticket.category)}
-            </span>
-          </div>
-        </div>
-      </RollerBand>
-
-      {/* Row 3: Title */}
+      {/* Row 2: Title */}
       <RollerBand className="px-4 pt-2.5 sm:px-5">
         <div className="pl-[52px]">
           <h3 className="text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[#161513] dark:text-white">
@@ -243,7 +225,7 @@ export function TicketCard({
         </div>
       </RollerBand>
 
-      {/* Row 4: Description */}
+      {/* Row 3: Description */}
       <RollerBand className="px-4 pt-1 sm:px-5">
         <div className="pl-[52px]">
           <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-[#242423] dark:text-[#FAFAFA]/85">
@@ -252,7 +234,7 @@ export function TicketCard({
         </div>
       </RollerBand>
 
-      {/* Row 5: Photo Media (14-strip cylindrical mesh so tall photos curve seamlessly) */}
+      {/* Row 4: Photo Media (14-strip cylindrical mesh so tall photos curve seamlessly) */}
       {photoUrl && (
         <div className="px-4 pt-3 sm:px-5">
           <div className="pl-[52px]">
@@ -270,6 +252,24 @@ export function TicketCard({
           </div>
         </div>
       )}
+
+      {/* Row 5: Status & Metadata Pills (below uploaded photo / description) */}
+      <RollerBand className="px-4 pt-3 sm:px-5">
+        <div className="pl-[52px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusPill
+              status={ticket.status}
+              reopenCount={ticket.reopen_count ?? 0}
+            />
+            <span className="rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] text-[#57544D] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-white/[0.06] dark:text-[#A1A1A1] dark:ring-white/[0.08]">
+              {getTicketFloorLabel(ticket.floor)} · {ticket.spot}
+            </span>
+            <span className="rounded-full bg-[#F8F7FF] px-2.5 py-0.5 font-mono text-[10.5px] text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:ring-white/[0.08]">
+              {getTicketCategoryLabel(ticket.category)}
+            </span>
+          </div>
+        </div>
+      </RollerBand>
 
       {/* Row 6: Admin Note Callout */}
       {ticket.admin_note && (

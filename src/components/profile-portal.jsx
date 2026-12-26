@@ -7,7 +7,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/container";
 import {
   MissingRoomReminder,
-  NotificationBell,
+  NotificationsPanelBody,
+  useHostelNotifications,
 } from "@/components/hostel-alerts-layer";
 import { LiquidDots, Loader } from "@/components/loader";
 import { ProfileMenu } from "@/components/profile-menu";
@@ -70,6 +71,11 @@ export function ProfilePortal({ initialProfile }) {
   const [feedbackStatus, setFeedbackStatus] = useState(null);
   const [feedbackList, setFeedbackList] = useState([]);
   const [remainingNotes, setRemainingNotes] = useState(3);
+  const [openNotifications, setOpenNotifications] = useState(false);
+
+  const { unreadCount: unreadAlertCount } = useHostelNotifications({
+    defaultSignedIn: Boolean(profile?.id),
+  });
 
   useEffect(() => {
     const saved = window.localStorage.getItem("jcb-theme");
@@ -79,6 +85,11 @@ export function ProfilePortal({ initialProfile }) {
       setTheme("system");
     }
     setSoundEnabled(isSoundEnabled());
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("notifications") === "1") {
+      setOpenNotifications(true);
+    }
   }, []);
 
   function handleThemeChange(nextTheme) {
@@ -253,6 +264,7 @@ export function ProfilePortal({ initialProfile }) {
         onSelect: () => {
           setEditingDetails((prev) => !prev);
           setOpenFeedback(false);
+          setOpenNotifications(false);
         },
       },
       {
@@ -267,6 +279,17 @@ export function ProfilePortal({ initialProfile }) {
             return next;
           });
           setEditingDetails(false);
+          setOpenNotifications(false);
+        },
+      },
+      {
+        label: openNotifications ? "Hide notifications" : "Notifications",
+        icon: "bell",
+        badge: unreadAlertCount > 0 ? unreadAlertCount : undefined,
+        onSelect: () => {
+          setOpenNotifications((prev) => !prev);
+          setEditingDetails(false);
+          setOpenFeedback(false);
         },
       },
     ],
@@ -315,7 +338,6 @@ export function ProfilePortal({ initialProfile }) {
             <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#57544D] dark:text-[#A1A1A1]">
               Resident Profile
             </span>
-            <NotificationBell />
           </div>
         </div>
 
@@ -365,7 +387,7 @@ export function ProfilePortal({ initialProfile }) {
                   : { opacity: 0, y: 8, filter: "blur(4px)" }
               }
               transition={{ duration: 0.3, ease: EASE }}
-              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.14)] dark:bg-[#171717] dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]"
+              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -528,7 +550,7 @@ export function ProfilePortal({ initialProfile }) {
                 reduced ? undefined : { opacity: 0, y: 8, filter: "blur(4px)" }
               }
               transition={{ duration: 0.3, ease: EASE }}
-              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.14)] dark:bg-[#171717] dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]"
+              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -654,6 +676,44 @@ export function ProfilePortal({ initialProfile }) {
                   ))}
                 </div>
               )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Expandable Notifications Drawer (below Request a Feature) */}
+        <AnimatePresence initial={false}>
+          {openNotifications && (
+            <motion.div
+              key="profile-notifications"
+              initial={
+                reduced
+                  ? false
+                  : { opacity: 0, y: 12, filter: "blur(4px)" }
+              }
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={
+                reduced
+                  ? undefined
+                  : { opacity: 0, y: 8, filter: "blur(4px)" }
+              }
+              transition={{ duration: 0.3, ease: EASE }}
+              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
+            >
+              <div className="flex items-center justify-between gap-2 pb-3">
+                <div>
+                  <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#161513] dark:text-white">
+                    Notifications
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
+                    Full archive of updates &amp; hostel notices. Swipe a card to mark read.
+                  </p>
+                </div>
+              </div>
+
+              <NotificationsPanelBody
+                mode="archive"
+                defaultSignedIn={Boolean(profile?.id)}
+              />
             </motion.div>
           )}
         </AnimatePresence>

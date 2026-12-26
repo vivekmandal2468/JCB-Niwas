@@ -2,7 +2,7 @@
  * Indian & DTU Student Name Segmenter
  * -----------------------------------
  * Splits concatenated lowercase DTU email local-part names such as
- * "vivekkumarmandal" -> ["vivek", "kumar", "mandal"] -> "Vivek Kumar Mandal"
+ * "aaravkumargupta" -> ["aarav", "kumar", "gupta"] -> "Aarav Kumar Gupta"
  * while keeping single names like "dheeraj", "piyush", "kishlay", "shivansh",
  * "harshita", and "sandeep" intact without false splits.
  */

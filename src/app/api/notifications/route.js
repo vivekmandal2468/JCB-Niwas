@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { fetchActiveAnnouncements } from "@/app/api/announcements/route";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchPendingReportsGrouped } from "@/lib/supabase/tickets";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Returns personalized in-app notifications for the current resident:
- * active announcements, resolved tickets awaiting confirmation, live staff notes,
- * missing room number reminder, and developer updates on submitted feature requests.
+ * Returns personalized in-app notifications for the current resident or staff:
+ * - Residents: active announcements, resolved tickets awaiting confirmation,
+ *   live staff notes, missing room number reminder, and dev note replies.
+ * - Admins & Super Admins: reopened issues, new open issues awaiting response,
+ *   >3-day stale unresolved issues, pending reported posts, and (Super Admin)
+ *   new resident feature/bug notes.
  */
 export async function GET() {
   const supabase = await createClient();
@@ -22,6 +26,11 @@ export async function GET() {
       resolvedTickets: [],
       notedTickets: [],
       featureUpdates: [],
+      reopenedTickets: [],
+      newOpenTickets: [],
+      staleTickets: [],
+      reportedTickets: [],
+      newDevNotes: [],
     });
   }
 
@@ -68,18 +77,87 @@ export async function GET() {
   ]);
 
   const profile = profileRes.data;
+  const role = profile?.role ?? "student";
+  const isStaff = role === "admin" || role === "super_admin";
+  const isSuperAdmin = role === "super_admin";
+
   const needsRoomNumber =
     Boolean(profile) &&
-    profile.role === "student" &&
+    role === "student" &&
     !String(profile.room_no ?? "").trim();
+
+  let reopenedTickets = [];
+  let newOpenTickets = [];
+  let staleTickets = [];
+  let reportedTickets = [];
+  let newDevNotes = [];
+
+  if (isStaff) {
+    const now = Date.now();
+    const last48h = new Date(now - 48 * 60 * 60 * 1000).toISOString();
+    const older72h = new Date(now - 72 * 60 * 60 * 1000).toISOString();
+
+    const [reopenRes, openRes, staleRes, reports, devNotesRes] =
+      await Promise.all([
+        admin
+          .from("tickets")
+          .select("id, title, floor, spot, reopen_count, updated_at")
+          .eq("status", "reopened")
+          .order("updated_at", { ascending: false })
+          .limit(6),
+        admin
+          .from("tickets")
+          .select("id, title, floor, spot, upvote_count, created_at")
+          .eq("status", "open")
+          .is("admin_note", null)
+          .gte("created_at", last48h)
+          .order("created_at", { ascending: false })
+          .limit(6),
+        admin
+          .from("tickets")
+          .select("id, title, floor, spot, upvote_count, created_at")
+          .in("status", ["open", "reopened"])
+          .lt("created_at", older72h)
+          .order("created_at", { ascending: true })
+          .limit(4),
+        fetchPendingReportsGrouped().catch(() => []),
+        isSuperAdmin
+          ? admin
+              .from("feature_requests")
+              .select("id, category, message, created_at")
+              .eq("status", "new")
+              .order("created_at", { ascending: false })
+              .limit(5)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+
+    reopenedTickets = reopenRes.data ?? [];
+    newOpenTickets = openRes.data ?? [];
+    staleTickets = staleRes.data ?? [];
+    reportedTickets = (Array.isArray(reports) ? reports : [])
+      .slice(0, 6)
+      .map((entry) => ({
+        ticketId: entry.ticket.id,
+        title: entry.ticket.title,
+        count: entry.reports.length,
+        latestReason: entry.reports[0]?.reason ?? "",
+        latestAt: entry.reports[0]?.created_at ?? null,
+      }));
+    newDevNotes = devNotesRes.error ? [] : (devNotesRes.data ?? []);
+  }
 
   return NextResponse.json({
     signedIn: true,
-    role: profile?.role ?? "student",
+    role,
     needsRoomNumber,
     announcements: announcementRes.announcements ?? [],
     resolvedTickets: resolvedRes.data ?? [],
     notedTickets: notedRes.data ?? [],
     featureUpdates: feedbackRes.error ? [] : (feedbackRes.data ?? []),
+    reopenedTickets,
+    newOpenTickets,
+    staleTickets,
+    reportedTickets,
+    newDevNotes,
   });
 }

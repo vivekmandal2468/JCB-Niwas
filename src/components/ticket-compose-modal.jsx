@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { LiquidDots } from "@/components/loader";
 import { SlideCommit } from "@/components/slide-commit";
+import { SwipeDismissModal } from "@/components/swipe-dismiss";
 import { compressTicketPhoto, getTicketPhotoUrl } from "@/lib/image-compress";
 import { playCue } from "@/lib/sound";
 import { createClient } from "@/lib/supabase/client";
@@ -439,7 +440,13 @@ export function TicketComposeModal({
         if (!submitting) onClose();
       }}
     >
-      <motion.div
+      <SwipeDismissModal
+        axis="y"
+        showHandle
+        disabled={submitting}
+        onClose={() => {
+          if (!submitting) onClose();
+        }}
         initial={
           reduced ? false : { opacity: 0, y: 18, filter: "blur(6px)" }
         }
@@ -767,7 +774,7 @@ export function TicketComposeModal({
             )}
           </div>
         </div>
-      </motion.div>
+      </SwipeDismissModal>
     </div>
   );
 }

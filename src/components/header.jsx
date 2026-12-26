@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { Container } from "@/components/container";
-import { NotificationBell } from "@/components/hostel-alerts-layer";
 import { playCue } from "@/lib/sound";
 import { syncBrowserChrome } from "@/lib/theme";
 
@@ -78,9 +77,8 @@ export function Header() {
           </div>
         </Link>
 
-        {/* Utility Controls: Notifications + Theme Toggle + GitHub Star */}
+        {/* Utility Controls: Theme Toggle + GitHub Star */}
         <div className="flex items-center gap-2">
-          <NotificationBell />
           <button
             type="button"
             onClick={toggleTheme}

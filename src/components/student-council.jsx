@@ -13,6 +13,7 @@ import {
 import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
 import { ProfileCard } from "@/components/profile-card";
+import { SwipeDismissModal } from "@/components/swipe-dismiss";
 import { STUDENT_COUNCIL } from "@/lib/hostel-data";
 import { playCue } from "@/lib/sound";
 import { useDynamicDates } from "@/lib/use-dates";
@@ -463,7 +464,8 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
               className="absolute inset-0 bg-black/50 backdrop-blur-[2px] dark:bg-black/75"
             />
 
-            <motion.div
+            <SwipeDismissModal
+              onClose={closePerson}
               initial={reduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={reduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
@@ -491,7 +493,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
                 onClose={closePerson}
                 cover={["#9381FF", "#B8B8FF", "#F8F7FF"]}
               />
-            </motion.div>
+            </SwipeDismissModal>
           </div>
         )}
       </AnimatePresence>

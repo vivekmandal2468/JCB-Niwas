@@ -1172,8 +1172,9 @@ function Toast({
         style={{ x, rotate, opacity: fade }}
         className={cn(
           "group relative h-full cursor-grab touch-pan-y overflow-hidden rounded-[22px] bg-white outline-none active:cursor-grabbing dark:bg-[#171717]",
-          "shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] ring-1 ring-[#161513]/[0.08] dark:ring-white/[0.1]",
-          "focus-visible:ring-2 focus-visible:ring-zinc-400",
+          "ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_12px_30px_-10px_rgba(147,129,255,0.28),0_4px_12px_-6px_rgba(22,21,19,0.12)]",
+          "dark:ring-[#9381FF]/30 dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.26),inset_0_1px_0_rgba(255,255,255,0.06)]",
+          "focus-visible:ring-2 focus-visible:ring-[#9381FF]",
         )}
       >
         <motion.div
