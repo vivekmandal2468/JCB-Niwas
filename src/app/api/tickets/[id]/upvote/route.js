@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedResident } from "@/lib/supabase/tickets";
 import { isValidUuid } from "@/lib/tickets";
 
@@ -13,9 +14,20 @@ export async function POST(_request, context) {
     return NextResponse.json({ error: "Invalid ticket ID." }, { status: 400 });
   }
 
-  const { supabase, user } = auth;
+  const { user } = auth;
+  const admin = createAdminClient();
 
-  const { data: existing } = await supabase
+  const { data: ticketExists } = await admin
+    .from("tickets")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!ticketExists) {
+    return NextResponse.json({ error: "Ticket not found." }, { status: 404 });
+  }
+
+  const { data: existing } = await admin
     .from("ticket_upvotes")
     .select("ticket_id")
     .eq("ticket_id", id)
@@ -25,7 +37,7 @@ export async function POST(_request, context) {
   let upvoted = false;
 
   if (existing) {
-    const { error } = await supabase
+    const { error } = await admin
       .from("ticket_upvotes")
       .delete()
       .eq("ticket_id", id)
@@ -36,7 +48,7 @@ export async function POST(_request, context) {
     }
     upvoted = false;
   } else {
-    const { error } = await supabase
+    const { error } = await admin
       .from("ticket_upvotes")
       .insert({ ticket_id: id, user_id: user.id });
 
@@ -53,7 +65,7 @@ export async function POST(_request, context) {
     }
   }
 
-  const { data: ticket } = await supabase
+  const { data: ticket } = await admin
     .from("tickets")
     .select("upvote_count")
     .eq("id", id)

@@ -218,8 +218,12 @@ begin
   new.created_at := old.created_at;
 
   -- Upvote count is only modified by sync_ticket_upvote_count trigger
-  if new.upvote_count is distinct from old.upvote_count and pg_trigger_depth() <= 1 then
-    raise exception 'upvote_count cannot be modified directly.';
+  if new.upvote_count is distinct from old.upvote_count then
+    if pg_trigger_depth() <= 1 then
+      raise exception 'upvote_count cannot be modified directly.';
+    end if;
+    -- Nested trigger from ticket_upvotes insert/delete: allow any resident's upvote sync
+    return new;
   end if;
 
   -- Staff actions: mark note or resolve an open/reopened ticket
