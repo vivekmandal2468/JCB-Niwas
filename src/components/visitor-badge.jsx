@@ -74,7 +74,7 @@ export function VisitorBadge() {
 
   return (
     <div ref={wrapRef} className="flex justify-center">
-      <div className="relative inline-flex overflow-hidden rounded-full p-[3px] shadow-[0_6px_24px_-8px_rgba(147,129,255,0.28)] dark:shadow-[0_0_24px_-6px_rgba(147,129,255,0.28)]">
+      <div className="relative inline-flex overflow-hidden rounded-full p-[3px] shadow-[0_6px_24px_-8px_rgba(147,129,255,0.28)] sm:p-[4px] dark:shadow-[0_0_28px_-4px_rgba(147,129,255,0.34)]">
         {/* Liquid Metal Paper Shader Border */}
         <span
           aria-hidden="true"
@@ -99,22 +99,22 @@ export function VisitorBadge() {
           )}
         </span>
 
-        {/* Inner Pill */}
-        <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[23px] font-medium text-[#161513] sm:px-6 sm:text-[14px] dark:bg-black dark:text-white">
-          <span className="text-[#57544D] dark:text-[#FAFAFA]/85">
+        {/* Inner Pill: compact on mobile, larger bold proportion on sm:+ (tablet/laptop/desktop) */}
+        <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[13.5px] font-medium text-[#161513] sm:gap-2 sm:px-8 sm:py-3.5 sm:text-[17px] sm:font-semibold dark:bg-black dark:text-white">
+          <span className="text-[#57544D] sm:text-[#161513] dark:text-[#FAFAFA]/85 dark:sm:text-white">
             You are the
           </span>
           {parts ? (
             <span className="inline-flex items-baseline font-mono font-semibold tabular-nums text-[#161513] dark:text-white">
               <span>{parts.formatted}</span>
-              <span className="ml-0.5 text-[11px] font-medium text-[#57544D] dark:text-[#A1A1A1]">
+              <span className="ml-0.5 text-[11px] font-medium text-[#57544D] sm:text-[13px] sm:font-semibold dark:text-[#A1A1A1] dark:sm:text-white/85">
                 {parts.suffix}
               </span>
             </span>
           ) : (
             <LiquidDots size="xs" />
           )}
-          <span className="text-[#57544D] dark:text-[#FAFAFA]/85">
+          <span className="text-[#57544D] sm:text-[#161513] dark:text-[#FAFAFA]/85 dark:sm:text-white">
             visitor
           </span>
         </div>
