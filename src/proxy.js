@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { PERMANENT_SITE_URL } from "@/lib/site";
 
+const SHORT_ALIAS_HOSTS = new Set(["jcb-niwas.me", "www.jcb-niwas.me"]);
 const PROTECTED_PREFIXES = ["/feed", "/profile", "/admin"];
 const AUTH_PREFIXES = ["/login", "/signup"];
 
@@ -24,6 +26,21 @@ function getSafeNext(rawNext) {
 }
 
 export async function proxy(request) {
+  const rawHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    request.nextUrl.host ||
+    ""
+  )
+    .split(":")[0]
+    .trim()
+    .toLowerCase();
+
+  if (SHORT_ALIAS_HOSTS.has(rawHost)) {
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(`${PERMANENT_SITE_URL}${pathname}${search}`, 301);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
