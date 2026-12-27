@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Caveat } from "next/font/google";
 import { BottomDock } from "@/components/bottom-dock";
 import { CopyGuard } from "@/components/copy-guard";
 import { HostelAlertsLayer } from "@/components/hostel-alerts-layer";
+import { SidePixelBackdrop } from "@/components/side-pixel-backdrop";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { SoundProvider } from "@/components/sound-provider";
 import {
@@ -150,6 +151,7 @@ export default function RootLayout({ children }) {
         <SoundProvider />
         <CopyGuard />
         <HostelAlertsLayer />
+        <SidePixelBackdrop />
         <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col">
           {children}
         </div>
