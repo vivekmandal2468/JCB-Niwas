@@ -99,8 +99,8 @@ export function VisitorBadge() {
           )}
         </span>
 
-        {/* Inner Pill: compact on mobile, larger bold proportion on sm:+ (tablet/laptop/desktop) */}
-        <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[13.5px] font-medium text-[#161513] sm:gap-2 sm:px-8 sm:py-3.5 sm:text-[17px] sm:font-semibold dark:bg-black dark:text-white">
+        {/* Inner Pill: previous 23px size on mobile, bold 17px proportion on sm:+ (tablet/laptop/desktop) */}
+        <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[23px] font-medium text-[#161513] sm:gap-2 sm:px-8 sm:py-3.5 sm:text-[17px] sm:font-semibold dark:bg-black dark:text-white">
           <span className="text-[#57544D] sm:text-[#161513] dark:text-[#FAFAFA]/85 dark:sm:text-white">
             You are the
           </span>
