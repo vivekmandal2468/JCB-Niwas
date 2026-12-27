@@ -123,7 +123,7 @@ export function TrustBanner() {
                         willChange: "transform",
                       }
                 }
-                className="relative overflow-hidden rounded-[16px] bg-[#161513] px-6 py-12 text-center shadow-[0_24px_48px_-16px_rgba(22,21,19,0.28)] ring-1 ring-inset ring-[#161513]/15 sm:py-16 dark:bg-[#171717] dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]"
+                className="relative overflow-hidden rounded-[16px] bg-[#161513] px-6 py-12 text-center select-none shadow-[0_24px_48px_-16px_rgba(22,21,19,0.28)] ring-1 ring-inset ring-[#161513]/15 sm:py-16 dark:bg-[#171717] dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]"
               >
             {/* Hostel photograph background — settles as the lid opens upright */}
             <motion.div
@@ -133,7 +133,7 @@ export function TrustBanner() {
                   ? undefined
                   : { scale: photoScale, willChange: "transform" }
               }
-              className="absolute inset-0"
+              className="pointer-events-none absolute inset-0"
             >
               <Image
                 src="/JCB.webp"
@@ -141,6 +141,7 @@ export function TrustBanner() {
                 fill
                 sizes="(max-width: 680px) 100vw, 680px"
                 className="object-cover object-[center_52%] select-none"
+                draggable={false}
                 priority={false}
               />
             </motion.div>
