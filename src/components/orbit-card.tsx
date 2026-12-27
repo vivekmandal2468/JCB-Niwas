@@ -410,6 +410,11 @@ export const OrbitCard = React.forwardRef<HTMLDivElement, OrbitCardProps>(
       calm: 1,
       pointer: { x: 0, y: 0, inside: false },
       drag: null as null | { angle: number; t: number },
+      pendingTouch: null as null | {
+        pointerId: number;
+        x: number;
+        y: number;
+      },
       pull: new Map<string, { x: number; y: number }>(),
       pops: new Map<string, number>(),
       sinceJoin: 0,
@@ -530,6 +535,29 @@ export const OrbitCard = React.forwardRef<HTMLDivElement, OrbitCardProps>(
         (Math.atan2(p.y - CENTER_Y, p.x - host.clientWidth / 2) * 180) /
         Math.PI;
       const onMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") {
+          if (!s.drag && s.pendingTouch && s.pendingTouch.pointerId === e.pointerId) {
+            const dx = e.clientX - s.pendingTouch.x;
+            const dy = e.clientY - s.pendingTouch.y;
+            if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+            // Let vertical swipes scroll the page natively; only horizontal/circular drags spin the rings.
+            if (Math.abs(dy) >= Math.abs(dx)) {
+              s.pendingTouch = null;
+              return;
+            }
+            s.drag = { angle: angleOf(local(e)), t: performance.now() };
+            s.spinVel = 0;
+            s.pendingTouch = null;
+            try {
+              host.setPointerCapture(e.pointerId);
+            } catch {
+              // Ignore if capture is unsupported or already released.
+            }
+            return;
+          }
+          if (!s.drag) return;
+        }
+
         const p = local(e);
         Object.assign(s.pointer, p, { inside: true });
         if (!s.drag) return;
@@ -545,13 +573,37 @@ export const OrbitCard = React.forwardRef<HTMLDivElement, OrbitCardProps>(
       };
       const onDown = (e: PointerEvent) => {
         if (settings.current.still) return;
-        s.drag = { angle: angleOf(local(e)), t: performance.now() };
-        s.spinVel = 0;
-        host.setPointerCapture(e.pointerId);
+        if (e.pointerType === "mouse") {
+          s.drag = { angle: angleOf(local(e)), t: performance.now() };
+          s.spinVel = 0;
+          try {
+            host.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore if capture is unsupported.
+          }
+          return;
+        }
+        s.pendingTouch = {
+          pointerId: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+        };
       };
-      const onUp = () => {
+      const onUp = (e: PointerEvent) => {
+        s.pendingTouch = null;
         s.drag = null;
         s.spinVel = Math.max(-540, Math.min(540, s.spinVel));
+        if (e.pointerType !== "mouse") {
+          s.pointer.inside = false;
+          setHovered(null);
+          try {
+            if (host.hasPointerCapture?.(e.pointerId)) {
+              host.releasePointerCapture(e.pointerId);
+            }
+          } catch {
+            // Ignore release errors.
+          }
+        }
       };
       const onLeave = () => {
         if (!s.drag) s.pointer.inside = false;
@@ -586,7 +638,7 @@ export const OrbitCard = React.forwardRef<HTMLDivElement, OrbitCardProps>(
         <div
           ref={field}
           aria-hidden
-          className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
+          className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing"
           style={{
             maskImage:
               "linear-gradient(to bottom, transparent 176px, #000 248px)",

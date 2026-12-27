@@ -91,6 +91,8 @@ export function TicketCard({
   const canAuthorVerify = isAuthor && ticket.status === "resolved";
   const canReject =
     canAuthorVerify && (ticket.reopen_count ?? 0) < MAX_REOPEN_COUNT;
+  const showUpvote = ticket.status !== "closed";
+  const hasActionBar = canAuthorVerify || (isStaff && isLive) || showUpvote;
 
   const authorName =
     cleanDtuDisplayName(ticket.author?.full_name) || "JCB Resident";
@@ -256,7 +258,9 @@ export function TicketCard({
       )}
 
       {/* Row 5: Status & Metadata Pills (below uploaded photo / description) */}
-      <RollerBand className="px-4 pt-3 sm:px-5">
+      <RollerBand
+        className={`px-4 pt-3 sm:px-5 ${!hasActionBar && !ticket.admin_note ? "pb-4 sm:pb-5" : ""}`}
+      >
         <div className="pl-[52px]">
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusPill
@@ -275,7 +279,9 @@ export function TicketCard({
 
       {/* Row 6: Admin Note Callout */}
       {ticket.admin_note && (
-        <RollerBand className="px-4 pt-3 sm:px-5">
+        <RollerBand
+          className={`px-4 pt-3 sm:px-5 ${!hasActionBar ? "pb-4 sm:pb-5" : ""}`}
+        >
           <div className="pl-[52px]">
             <div className="rounded-xl border-l-2 border-[#9381FF] bg-[#F8F7FF] px-3 py-2 text-[12.5px] text-[#242423] dark:border-[#B8B8FF] dark:bg-[#171717] dark:text-[#FAFAFA]/90">
               <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#57544D] dark:text-[#A1A1A1]">
@@ -288,7 +294,8 @@ export function TicketCard({
       )}
 
       {/* Row 7: Action Bar across POVs */}
-      <RollerBand className="px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5">
+      {hasActionBar && (
+        <RollerBand className="px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5">
         <div className="pl-[52px]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Left group: Author verification or Staff actions */}
@@ -352,35 +359,38 @@ export function TicketCard({
               )}
             </div>
 
-            {/* Right: Upvote Pill */}
-            <button
-              type="button"
-              onClick={() => onToggleUpvote(ticket)}
-              aria-pressed={!!ticket.viewer_has_upvoted}
-              className={`ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 font-mono text-[12px] font-medium tabular-nums ring-1 ring-inset transition-colors ${
-                ticket.viewer_has_upvoted
-                  ? "bg-[#9381FF] text-white ring-[#9381FF]/30 dark:bg-[#9381FF] dark:text-white dark:ring-[#B8B8FF]/30"
-                  : "bg-[#F8F7FF] text-[#57544D] ring-[#B8B8FF]/45 hover:text-[#161513] dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1] dark:hover:text-white"
-              }`}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill={ticket.viewer_has_upvoted ? "currentColor" : "none"}
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-3.5"
+            {/* Right: Upvote Pill (hidden for closed/history issues) */}
+            {showUpvote && (
+              <button
+                type="button"
+                onClick={() => onToggleUpvote(ticket)}
+                aria-pressed={!!ticket.viewer_has_upvoted}
+                className={`ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 font-mono text-[12px] font-medium tabular-nums ring-1 ring-inset transition-colors ${
+                  ticket.viewer_has_upvoted
+                    ? "bg-[#9381FF] text-white ring-[#9381FF]/30 dark:bg-[#9381FF] dark:text-white dark:ring-[#B8B8FF]/30"
+                    : "bg-[#F8F7FF] text-[#57544D] ring-[#B8B8FF]/45 hover:text-[#161513] dark:bg-[#171717] dark:text-[#A1A1A1] dark:ring-white/[0.1] dark:hover:text-white"
+                }`}
               >
-                <path d="m18 15-6-6-6 6" />
-              </svg>
-              <span>Upvote</span>
-              <span>{ticket.upvote_count ?? 0}</span>
-            </button>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill={ticket.viewer_has_upvoted ? "currentColor" : "none"}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-3.5"
+                >
+                  <path d="m18 15-6-6-6 6" />
+                </svg>
+                <span>Upvote</span>
+                <span>{ticket.upvote_count ?? 0}</span>
+              </button>
+            )}
           </div>
         </div>
-      </RollerBand>
+        </RollerBand>
+      )}
     </article>
   );
 }
