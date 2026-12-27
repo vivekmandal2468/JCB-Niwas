@@ -1,7 +1,7 @@
 export const SITE_NAME = "JCB Niwas";
-export const SITE_TITLE = "JCB Niwas — Sir J.C. Bose Hostel, DTU";
+export const SITE_TITLE = "JCB Niwas — JCB Hostel DTU Portal & Directory";
 export const SITE_DESCRIPTION =
-  "Official portal for Sir Jagdish Chandra Bose (JCB) Hostel, DTU. View hostel directory, student council, maintenance helplines, and resident tools.";
+  "Student-built portal for Sir Jagdish Chandra Bose (JCB) Hostel, Delhi Technological University (DTU). Browse the JCB Hostel DTU directory, student council, maintenance helplines, and resident tools.";
 export const PERMANENT_SITE_URL = "https://jcb-niwas.jcb-dtu.workers.dev";
 
 export const OG_IMAGE = {

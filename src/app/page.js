@@ -9,6 +9,7 @@ import { CommunityOrbit } from "@/components/community-orbit";
 import { FaqSection } from "@/components/faq-section";
 import { Footer } from "@/components/footer";
 import { getDirectoryData } from "@/lib/directory";
+import { HOSTEL_FAQS } from "@/lib/hostel-data";
 import { getWhatsappCommunityUrl } from "@/lib/settings";
 import {
   OG_IMAGE,
@@ -32,17 +33,50 @@ export const metadata = {
   },
 };
 
+const SITE_URL = getSiteUrl();
+
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: SITE_NAME,
-  alternateName: "Sir Jagdish Chandra Bose Hostel Portal, DTU",
-  description: SITE_DESCRIPTION,
-  url: getSiteUrl(),
-  publisher: {
-    "@type": "Organization",
-    name: "Sir Jagdish Chandra Bose Hostel, Delhi Technological University",
-  },
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      alternateName: [
+        "JCB Hostel DTU",
+        "Sir Jagdish Chandra Bose Hostel Portal, DTU",
+        "DTU JCB Hostel",
+      ],
+      description: SITE_DESCRIPTION,
+      url: SITE_URL,
+    },
+    {
+      "@type": "Residence",
+      "@id": `${SITE_URL}/#hostel`,
+      name: "Sir Jagdish Chandra Bose Hostel (JCB Hostel), DTU",
+      url: SITE_URL,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Delhi Technological University, Shahbad Daulatpur, Bawana Road",
+        addressLocality: "Rohini, New Delhi",
+        addressRegion: "Delhi",
+        postalCode: "110042",
+        addressCountry: "IN",
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE_URL}/#faq`,
+      mainEntity: HOSTEL_FAQS.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
+        },
+      })),
+    },
+  ],
 };
 
 async function LiveDirectorySections() {
