@@ -126,7 +126,7 @@ export function HostelStaff({ staff = HOSTEL_STAFF }) {
   const isOdd = orderedStaff.length % 2 === 1;
 
   return (
-    <section className="py-14 sm:py-20">
+    <section className="py-12 sm:py-16">
       <Container>
         {/* Section Header */}
         <div className="flex flex-wrap items-baseline justify-between gap-2">

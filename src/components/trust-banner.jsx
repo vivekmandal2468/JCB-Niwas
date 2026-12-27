@@ -83,7 +83,7 @@ export function TrustBanner() {
   }
 
   return (
-    <section ref={sectionRef} className="py-14 sm:py-20">
+    <section ref={sectionRef} className="py-12 sm:py-16">
       <Container>
         {/* 3D perspective scroll stage */}
         <div style={{ perspective: "1200px" }}>
@@ -123,7 +123,7 @@ export function TrustBanner() {
                         willChange: "transform",
                       }
                 }
-                className="relative overflow-hidden rounded-[16px] bg-[#161513] px-6 py-12 text-center select-none shadow-[0_24px_48px_-16px_rgba(22,21,19,0.28)] ring-1 ring-inset ring-[#161513]/15 sm:py-16 dark:bg-[#171717] dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]"
+                className="relative overflow-hidden rounded-[16px] bg-[#161513] px-6 py-12 text-center select-none shadow-[0_24px_48px_-16px_rgba(22,21,19,0.28)] ring-1 ring-inset ring-[#161513]/15 sm:px-10 sm:py-20 dark:bg-[#171717] dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]"
               >
             {/* Hostel photograph background — settles as the lid opens upright */}
             <motion.div

@@ -113,7 +113,7 @@ function FeedScrollActionButton({ contentKey, reduced, onCompose }) {
   }
 
   return (
-    <div className="fixed bottom-24 right-5 z-40 size-14 sm:right-[max(1.5rem,calc(50%-320px))]">
+    <div className="fixed bottom-24 right-5 z-40 size-14 sm:right-[max(1.5rem,calc(50%-316px))] md:bottom-8 md:right-[max(2rem,calc(50%-410px))]">
       {/* Circumferential Scroll-Progress Ring */}
       <svg
         aria-hidden="true"
@@ -559,7 +559,7 @@ export function FeedPortal({
         <div className="absolute inset-x-0 top-0 h-[78px] bg-gradient-to-b from-white/92 via-white/42 to-transparent dark:from-black/92 dark:via-black/42" />
       </motion.div>
 
-      <Container className="px-0 sm:px-4">
+      <Container className="px-0 sm:px-6">
         {/* Sticky Centered Top Pill + Sleek Sort/Filter & Bell */}
         <div
           ref={controlsRef}

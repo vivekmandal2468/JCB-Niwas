@@ -1303,16 +1303,19 @@ export function AdminPortal({
                   : { opacity: 0, y: -6, filter: "blur(4px)" }
               }
               transition={{ duration: 0.22, ease: EASE }}
-              className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3"
+              className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2"
             >
               {WORKSPACE_GROUPS.map((group) => {
                 const items = group.items.filter(
                   (it) => !it.superAdminOnly || isSuperAdmin,
                 );
+                const isWideGroup = group.id === "directory";
                 return (
                   <div
                     key={group.id}
-                    className="flex flex-col rounded-[24px] bg-white p-2 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(22,21,19,0.04),0_12px_32px_-16px_rgba(147,129,255,0.22)] dark:bg-[#171717] dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]"
+                    className={`flex flex-col rounded-[24px] bg-white p-2 ring-1 ring-[#161513]/[0.08] shadow-[0_1px_2px_rgba(22,21,19,0.04),0_12px_32px_-16px_rgba(147,129,255,0.22)] dark:bg-[#171717] dark:ring-white/[0.1] dark:shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)] ${
+                      isWideGroup ? "sm:col-span-2" : ""
+                    }`}
                   >
                     <div className="border-b border-dashed border-[#161513]/[0.08] px-3 pb-2.5 pt-2 dark:border-white/[0.08]">
                       <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[#57544D] dark:text-[#A1A1A1]">
@@ -1320,7 +1323,13 @@ export function AdminPortal({
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex flex-1 flex-col gap-0.5">
+                    <div
+                      className={`mt-1.5 flex-1 gap-1 ${
+                        isWideGroup
+                          ? "grid grid-cols-1 sm:grid-cols-2"
+                          : "flex flex-col"
+                      }`}
+                    >
                       {items.map((item) => {
                         const Icon = item.icon;
                         const count = tabCounts[item.id] ?? 0;

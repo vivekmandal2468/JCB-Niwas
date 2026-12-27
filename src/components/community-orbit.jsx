@@ -36,7 +36,7 @@ export function CommunityOrbit({ inviteUrl = WHATSAPP_COMMUNITY_URL }) {
   const hasInviteUrl = Boolean(inviteUrl && inviteUrl.trim().length > 0);
 
   return (
-    <section className="py-14 sm:py-20">
+    <section className="py-12 sm:py-16">
       <Container>
         <OrbitCard
           count={1024}

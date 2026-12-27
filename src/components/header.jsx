@@ -33,7 +33,7 @@ export function Header() {
   }
 
   return (
-    <header className="w-full border-b border-dashed border-[#161513]/[0.12] py-4 dark:border-white/[0.12]">
+    <header className="w-full border-b border-[#161513]/[0.06] py-4 sm:py-5 dark:border-white/[0.06]">
       <Container className="flex items-center justify-between gap-3">
         {/* Brand Identity (no navbar links — navigation lives in the bottom dock) */}
         <Link

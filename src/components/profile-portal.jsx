@@ -314,7 +314,7 @@ export function ProfilePortal({ initialProfile }) {
     <section className="flex flex-1 flex-col py-10 pb-32 sm:py-14 sm:pb-36">
       <Container className="flex flex-col items-center">
         {/* Top Utility Bar */}
-        <div className="mb-6 flex w-full max-w-[380px] items-center justify-between">
+        <div className="mb-6 flex w-full items-center justify-between">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[#57544D] transition-colors hover:bg-[#161513]/[0.05] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:bg-white/[0.08] dark:hover:text-white"
@@ -341,7 +341,7 @@ export function ProfilePortal({ initialProfile }) {
           </div>
         </div>
 
-        <MissingRoomReminder className="mb-4 w-full max-w-[380px]" />
+        <MissingRoomReminder className="mb-4 w-full" />
 
         {/* Customized Motion Brew ProfileMenu */}
         <ProfileMenu
@@ -367,7 +367,7 @@ export function ProfilePortal({ initialProfile }) {
           onSoundChange={handleSoundChange}
           onSignOut={handleSignOut}
           signOutBusy={signingOut}
-          className="w-full max-w-[380px]"
+          className="w-full"
         />
 
         {/* Expandable Resident Details Card */}
@@ -387,7 +387,7 @@ export function ProfilePortal({ initialProfile }) {
                   : { opacity: 0, y: 8, filter: "blur(4px)" }
               }
               transition={{ duration: 0.3, ease: EASE }}
-              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
+              className="mt-5 w-full rounded-3xl bg-white p-5 sm:p-6 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -550,7 +550,7 @@ export function ProfilePortal({ initialProfile }) {
                 reduced ? undefined : { opacity: 0, y: 8, filter: "blur(4px)" }
               }
               transition={{ duration: 0.3, ease: EASE }}
-              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
+              className="mt-5 w-full rounded-3xl bg-white p-5 sm:p-6 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -697,7 +697,7 @@ export function ProfilePortal({ initialProfile }) {
                   : { opacity: 0, y: 8, filter: "blur(4px)" }
               }
               transition={{ duration: 0.3, ease: EASE }}
-              className="mt-5 w-full max-w-[380px] rounded-3xl bg-white p-5 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
+              className="mt-5 w-full rounded-3xl bg-white p-5 sm:p-6 ring-1 ring-[#B8B8FF]/55 shadow-[0_1px_2px_rgba(22,21,19,0.05),0_16px_40px_-14px_rgba(147,129,255,0.26),0_8px_20px_-12px_rgba(22,21,19,0.12)] dark:bg-[#171717] dark:ring-[#9381FF]/30 dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.92),0_10px_28px_-14px_rgba(147,129,255,0.24),inset_0_1px_0_rgba(255,255,255,0.06)]"
             >
               <div className="flex items-center justify-between gap-2 pb-3">
                 <div>
@@ -719,7 +719,7 @@ export function ProfilePortal({ initialProfile }) {
         </AnimatePresence>
 
         {/* Compact 3D Hover QR Stamp Section */}
-        <ShareAppCard className="mt-7 w-full max-w-[380px]" />
+        <ShareAppCard className="mt-8 w-full" />
       </Container>
     </section>
   );

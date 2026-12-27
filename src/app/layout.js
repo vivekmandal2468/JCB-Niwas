@@ -150,7 +150,7 @@ export default function RootLayout({ children }) {
         <SoundProvider />
         <CopyGuard />
         <HostelAlertsLayer />
-        <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col border-x border-dashed border-[#161513]/[0.12] dark:border-white/[0.12]">
+        <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col">
           {children}
         </div>
         <Suspense fallback={null}>

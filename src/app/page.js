@@ -81,7 +81,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
       />
       <Header />
-      <main className="flex-1 divide-y divide-dashed divide-[#161513]/[0.12] dark:divide-white/[0.12]">
+      <main className="flex-1 divide-y divide-[#161513]/[0.06] dark:divide-white/[0.06]">
         <Hero />
         <TrustBanner />
         <Suspense fallback={<DirectoryFallbackSections />}>

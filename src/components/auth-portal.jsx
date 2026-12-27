@@ -284,7 +284,7 @@ export function AuthPortal({ defaultMode = "signin" }) {
     <section className="flex flex-1 flex-col justify-center py-10 pb-32 sm:py-14 sm:pb-36">
       <Container className="flex flex-col items-center">
         {/* Top Back Link */}
-        <div className="mb-6 flex w-full max-w-[380px] items-center justify-between">
+        <div className="mb-6 flex w-full max-w-[420px] items-center justify-between">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[#57544D] transition-colors hover:bg-[#161513]/[0.05] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:bg-white/[0.08] dark:hover:text-white"
@@ -313,7 +313,7 @@ export function AuthPortal({ defaultMode = "signin" }) {
         {urlErrorText && !pendingOtp && (
           <div
             role="alert"
-            className="mb-4 w-full max-w-[380px] rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/[0.06] px-4 py-3 text-[12.5px] leading-relaxed text-[#E5484D] dark:border-[#E5484D]/40 dark:bg-[#E5484D]/10 dark:text-[#ff8f92]"
+            className="mb-4 w-full max-w-[420px] rounded-2xl border border-[#E5484D]/30 bg-[#E5484D]/[0.06] px-4 py-3 text-[12.5px] leading-relaxed text-[#E5484D] dark:border-[#E5484D]/40 dark:bg-[#E5484D]/10 dark:text-[#ff8f92]"
           >
             {urlErrorText}
           </div>
@@ -371,10 +371,11 @@ export function AuthPortal({ defaultMode = "signin" }) {
                 onSocial={handleSocial}
                 onForgotPassword={handleForgotPassword}
                 notice={notice}
+                className="sm:w-[420px]"
               />
 
               {/* Live DTU Email Extraction Preview */}
-              <div className="mt-4 min-h-7 max-w-[380px] text-center">
+              <div className="mt-4 min-h-7 max-w-[420px] text-center">
                 {dtuPreview?.isDtu && dtuPreview.rollNo ? (
                   <span className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full bg-[#F8F7FF] px-3 py-1 font-mono text-[11px] text-[#161513] ring-1 ring-inset ring-[#B8B8FF]/45 dark:bg-[#171717] dark:text-[#FAFAFA] dark:ring-white/[0.1]">
                     <span className="size-1.5 rounded-full bg-emerald-500" />

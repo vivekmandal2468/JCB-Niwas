@@ -146,10 +146,10 @@ export function Footer() {
   const words = currentQuote.split(" ");
 
   return (
-    <footer className="border-t border-dashed border-[#161513]/[0.12] pt-16 pb-28 sm:pt-20 sm:pb-32 dark:border-white/[0.12]">
+    <footer className="border-t border-[#161513]/[0.06] pt-14 pb-28 sm:pt-18 sm:pb-32 dark:border-white/[0.06]">
       <Container>
         {/* 1. Scroll-Illuminated Rotating J.C. Bose Quotes */}
-        <div ref={quoteRef} className="mx-auto max-w-[36ch] text-center">
+        <div ref={quoteRef} className="mx-auto max-w-[36ch] text-center sm:max-w-[520px]">
           <div className="flex min-h-[104px] items-center justify-center sm:min-h-[96px]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.blockquote
@@ -164,7 +164,7 @@ export function Footer() {
                         transition: { duration: 0.55, ease: EASE },
                       }
                 }
-                className="text-[20px] font-semibold leading-[1.38] tracking-[-0.02em] sm:text-[24px]"
+                className="text-[20px] font-semibold leading-[1.38] tracking-[-0.02em] sm:text-[25px] md:text-[26px] md:leading-[1.32]"
               >
                 {words.map((word, idx) => (
                   <span key={`${quoteIdx}-${idx}-${word}`}>
@@ -219,7 +219,7 @@ export function Footer() {
         </p>
 
         {/* 4. Legal, Clock & Copyright */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-dashed border-[#161513]/[0.12] pt-6 text-center sm:flex-row sm:text-left dark:border-white/[0.12]">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#161513]/[0.06] pt-6 text-center sm:flex-row sm:text-left dark:border-white/[0.06]">
           <div className="flex flex-col items-center gap-1 sm:items-start">
             <p className="text-[12px] text-[#57544D] dark:text-[#A1A1A1]">
               &copy; {calendarYear}{" "}

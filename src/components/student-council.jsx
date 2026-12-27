@@ -333,7 +333,7 @@ export function StudentCouncil({ members = STUDENT_COUNCIL }) {
   const isOddExtra = extraMembers.length % 2 === 1;
 
   return (
-    <section id="directory" className="py-14 sm:py-20">
+    <section id="directory" className="py-12 sm:py-16">
       <Container>
         {/* Section Header */}
         <div className="flex flex-wrap items-baseline justify-between gap-2">

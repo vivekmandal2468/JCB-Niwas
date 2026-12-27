@@ -22,7 +22,7 @@ export function Hero() {
         };
 
   return (
-    <section className="pt-24 pb-16 sm:pt-20 sm:pb-24">
+    <section className="pt-16 pb-14 sm:pt-24 sm:pb-20 md:pt-28 md:pb-24">
       <Container>
         <motion.div {...fadeUp(0)} className="flex justify-start">
           <HeroPill badge="DTU" label="J.C. Bose Hostel Portal" />
@@ -64,7 +64,7 @@ export function Hero() {
 
         <motion.p
           {...fadeUp(0.1)}
-          className="mt-5 max-w-[44ch] text-[16px] leading-[1.6] text-[#57544D] sm:text-[17px] dark:text-[#A1A1A1]"
+          className="mt-5 max-w-[44ch] text-[16px] leading-[1.6] text-[#57544D] sm:max-w-[48ch] sm:text-[17px] dark:text-[#A1A1A1]"
         >
           Skip the physical complaint register—upload a quick snapshot, track
           repair progress until you{" "}
@@ -93,7 +93,7 @@ export function Hero() {
 
         <motion.div
           {...fadeUp(0.15)}
-          className="mt-21 flex flex-col items-start gap-3.5 sm:mt-12"
+          className="mt-10 flex flex-col items-start gap-3 sm:mt-11 sm:flex-row sm:items-center sm:gap-3.5"
         >
           <Link
             href="/feed"
