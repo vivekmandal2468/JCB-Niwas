@@ -1,3 +1,4 @@
+import { cleanDtuDisplayName } from "@/lib/dtu";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getDailyTicketLimit } from "@/lib/tickets";
@@ -108,10 +109,18 @@ export async function attachViewerUpvoteState(supabase, userId, tickets) {
 
   const upvotedSet = new Set((upvotes ?? []).map((row) => row.ticket_id));
 
-  return tickets.map((ticket) => ({
-    ...ticket,
-    viewer_has_upvoted: upvotedSet.has(ticket.id),
-  }));
+  return tickets.map((ticket) => {
+    const cleanAuthorName = ticket.author?.full_name
+      ? cleanDtuDisplayName(ticket.author.full_name)
+      : ticket.author?.full_name;
+    return {
+      ...ticket,
+      author: ticket.author
+        ? { ...ticket.author, full_name: cleanAuthorName }
+        : ticket.author,
+      viewer_has_upvoted: upvotedSet.has(ticket.id),
+    };
+  });
 }
 
 /**

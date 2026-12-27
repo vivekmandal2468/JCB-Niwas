@@ -29,6 +29,7 @@ import { SwipeDismissCard, SwipeDismissModal } from "@/components/swipe-dismiss"
 import { TicketCard } from "@/components/ticket-card";
 import { TicketComposeModal } from "@/components/ticket-compose-modal";
 import { notifyToast, refreshHostelAlerts } from "@/lib/notify";
+import { cleanDtuDisplayName } from "@/lib/dtu";
 import { playCue } from "@/lib/sound";
 
 function getInitials(name = "") {
@@ -858,12 +859,14 @@ export function FeedPortal({
                     className="size-full object-cover"
                   />
                 ) : (
-                  <span>{getInitials(authorModal.full_name)}</span>
+                  <span>
+                    {getInitials(cleanDtuDisplayName(authorModal.full_name))}
+                  </span>
                 )}
               </div>
               <div className="min-w-0">
                 <h3 className="truncate text-[16px] font-semibold text-[#161513] dark:text-white">
-                  {authorModal.full_name || "JCB Resident"}
+                  {cleanDtuDisplayName(authorModal.full_name) || "JCB Resident"}
                 </h3>
                 <p className="font-mono text-[11.5px] text-[#57544D] dark:text-[#A1A1A1]">
                   {authorModal.roll_no || "DTU Student"}

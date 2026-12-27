@@ -397,13 +397,54 @@ function formatNameSlug(slug) {
 }
 
 /**
+ * Strips DTU Workspace roll-number prefixes/suffixes from OAuth display names
+ * (e.g. "25/IMSBIO/21 Praveen Kumar" -> "Praveen Kumar",
+ *       "23_SE_058 DILDAR HOSSAIN" -> "Dildar Hossain")
+ * and normalizes ALL-CAPS names into Title Case.
+ */
+const LEADING_ROLL_RE =
+  /^(?:\(\s*)?(?:2k\d{2}|\d{2})[\/_-]?(?:[a-z]{2,8}|[ab]\d{1,2})[\/_-]?\d{1,4}(?:\s*\))?(?:[\s\-–—:|,._]+)+/i;
+const TRAILING_ROLL_RE =
+  /(?:[\s\-–—:|,._]+)+(?:\(\s*)?(?:2k\d{2}|\d{2})[\/_-]?(?:[a-z]{2,8}|[ab]\d{1,2})[\/_-]?\d{1,4}(?:\s*\))?$/i;
+
+export function cleanDtuDisplayName(rawName = "", fallbackName = "") {
+  let cleaned = String(rawName ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (cleaned) {
+    cleaned = cleaned.replace(LEADING_ROLL_RE, "").replace(TRAILING_ROLL_RE, "").trim();
+  }
+
+  if (cleaned && cleaned.includes("_") && !/\s/.test(cleaned)) {
+    cleaned = cleaned.replace(/_+/g, " ").trim();
+  }
+
+  if (!cleaned) {
+    return String(fallbackName ?? "").trim();
+  }
+
+  const hasLower = /[a-z]/.test(cleaned);
+  const hasUpper = /[A-Z]/.test(cleaned);
+  if (hasUpper && !hasLower) {
+    cleaned = cleaned
+      .split(" ")
+      .filter(Boolean)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  }
+
+  return cleaned;
+}
+
+/**
  * Extracts DTU profile metadata from a student email (and optional OAuth/form metadata).
  */
 export function parseDtuEmail(email, metadata = {}) {
   const normalized = normalizeEmail(email);
   const isDtu = isDtuEmail(normalized);
 
-  const metaName =
+  const rawMetaName =
     String(metadata.full_name ?? metadata.name ?? "").trim() || "";
   const avatarUrl =
     String(metadata.avatar_url ?? metadata.picture ?? "").trim() || null;
@@ -412,7 +453,7 @@ export function parseDtuEmail(email, metadata = {}) {
     return {
       isDtu: false,
       email: normalized,
-      fullName: metaName,
+      fullName: cleanDtuDisplayName(rawMetaName),
       rollNo: "",
       branch: "",
       branchCode: "",
@@ -451,6 +492,7 @@ export function parseDtuEmail(email, metadata = {}) {
   }
 
   const emailFormattedName = formatNameSlug(nameSlug);
+  const metaName = cleanDtuDisplayName(rawMetaName);
   const resolvedName =
     isDtu &&
     emailFormattedName &&

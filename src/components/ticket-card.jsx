@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RollerBand, RollerPhoto } from "@/components/cylindrical-roller";
 import { LiquidDots } from "@/components/loader";
 import { TicketTimer } from "@/components/ticket-timer";
+import { cleanDtuDisplayName } from "@/lib/dtu";
 import { getTicketPhotoUrl } from "@/lib/image-compress";
 import {
   getTicketCategoryLabel,
@@ -91,7 +92,8 @@ export function TicketCard({
   const canReject =
     canAuthorVerify && (ticket.reopen_count ?? 0) < MAX_REOPEN_COUNT;
 
-  const authorName = ticket.author?.full_name || "JCB Resident";
+  const authorName =
+    cleanDtuDisplayName(ticket.author?.full_name) || "JCB Resident";
   const authorRoom = ticket.author?.room_no
     ? `Room ${ticket.author.room_no}`
     : ticket.author?.roll_no || "DTU Resident";

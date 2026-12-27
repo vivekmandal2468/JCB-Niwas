@@ -1,6 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { isDtuEmail, normalizeEmail, parseDtuEmail } from "@/lib/dtu";
+import {
+  cleanDtuDisplayName,
+  isDtuEmail,
+  normalizeEmail,
+  parseDtuEmail,
+} from "@/lib/dtu";
 
 const PRIVILEGED_ROLES = new Set(["admin", "super_admin"]);
 
@@ -103,18 +108,19 @@ export async function syncUserProfile(user, extra = {}) {
   ).trim();
 
   const storedName = existing?.full_name?.trim() || "";
+  const cleanedStoredName = cleanDtuDisplayName(storedName);
   const isUnspacedStoredMatch =
     parsed.isDtu &&
-    storedName &&
-    !/\s/.test(storedName) &&
+    cleanedStoredName &&
+    !/\s/.test(cleanedStoredName) &&
     parsed.emailFormattedName.includes(" ") &&
-    storedName.toLowerCase() === parsed.nameSlug.toLowerCase();
+    cleanedStoredName.toLowerCase() === parsed.nameSlug.toLowerCase();
 
   const payload = {
     id: user.id,
     email: normalizedEmail,
     full_name:
-      (isUnspacedStoredMatch ? parsed.emailFormattedName : storedName) ||
+      (isUnspacedStoredMatch ? parsed.emailFormattedName : cleanedStoredName) ||
       parsed.fullName ||
       "",
     roll_no: existing?.roll_no || parsed.rollNo || "",

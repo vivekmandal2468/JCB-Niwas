@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Loader } from "@/components/loader";
 import { ProfilePortal } from "@/components/profile-portal";
-import { isDtuEmail, parseDtuEmail } from "@/lib/dtu";
+import { cleanDtuDisplayName, isDtuEmail, parseDtuEmail } from "@/lib/dtu";
 import { syncUserProfile } from "@/lib/supabase/auth-access";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,14 +30,17 @@ async function ProfileContent() {
 
   const emailIsDtu = isDtuEmail(user.email || "");
   const parsedFromEmail = emailIsDtu ? parseDtuEmail(user.email) : null;
+  const storedName = profile?.full_name?.trim() || "";
+  const cleanedStored = cleanDtuDisplayName(storedName);
   const needsDtuBackfill =
     !profile ||
+    (storedName && cleanedStored !== storedName) ||
     (emailIsDtu &&
       (!profile.roll_no ||
-        (profile.full_name &&
-          !/\s/.test(profile.full_name) &&
+        (cleanedStored &&
+          !/\s/.test(cleanedStored) &&
           parsedFromEmail?.emailFormattedName?.includes(" ") &&
-          profile.full_name.toLowerCase() ===
+          cleanedStored.toLowerCase() ===
             parsedFromEmail.nameSlug.toLowerCase())));
 
   if (needsDtuBackfill) {

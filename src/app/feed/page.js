@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { fetchActiveAnnouncements } from "@/app/api/announcements/route";
 import { FeedPortal } from "@/components/feed-portal";
 import { Loader } from "@/components/loader";
+import { cleanDtuDisplayName } from "@/lib/dtu";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   attachViewerUpvoteState,
@@ -44,6 +45,25 @@ async function FeedContent() {
     ]);
 
   const rows = Array.isArray(ticketsRes.data) ? ticketsRes.data : [];
+
+  // Auto-clean any existing stored profile names that came from Google OAuth with roll prefixes
+  const dirtyAuthors = new Map();
+  for (const row of rows) {
+    const rawName = row?.author?.full_name;
+    if (!row?.author?.id || !rawName) continue;
+    const cleaned = cleanDtuDisplayName(rawName);
+    if (cleaned && cleaned !== rawName) {
+      dirtyAuthors.set(row.author.id, cleaned);
+    }
+  }
+  if (dirtyAuthors.size > 0) {
+    await Promise.allSettled(
+      Array.from(dirtyAuthors.entries()).map(([id, full_name]) =>
+        admin.from("profiles").update({ full_name }).eq("id", id),
+      ),
+    );
+  }
+
   const initialTickets = await attachViewerUpvoteState(supabase, user.id, rows);
   const total =
     typeof ticketsRes.count === "number"
