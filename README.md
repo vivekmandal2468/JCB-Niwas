@@ -1,8 +1,27 @@
-## 🏛️ JCB Niwas — Sir J.C. Bose Hostel Portal, DTU
+<p align="center">
+  <a href="https://jcb-niwas.jcb-dtu.workers.dev">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./public/JCB_Niwas_Logo.svg" />
+      <img src="./public/icon-light.svg" alt="JCB Niwas Logo" width="64" height="64" />
+    </picture>
+  </a>
+</p>
 
-An independent, student-built hostel portal and issue-tracking platform for **Sir Jagdish Chandra Bose (JCB) Hostel, Delhi Technological University (DTU)**. Built with Next.js, Tailwind CSS v4, Motion, and Supabase to replace physical complaint registers with live photo tickets, repair timers, and instant hostel directories—deployed live on Cloudflare Workers.
+<h2 align="center">JCB Niwas — Sir J.C. Bose Hostel Portal, DTU</h2>
 
-🔗 **Live Portal:** [jcb-niwas.jcb-dtu.workers.dev](https://jcb-niwas.jcb-dtu.workers.dev)
+<p align="center">
+  An independent, student-built hostel portal and issue-tracking platform for <strong>Sir Jagdish Chandra Bose (JCB) Hostel, Delhi Technological University (DTU)</strong>. Built with Next.js, Tailwind CSS v4, Motion, and Supabase to replace physical complaint registers with live photo tickets, repair timers, and instant hostel directories—deployed live on Cloudflare Workers.
+</p>
+
+<p align="center">
+  🔗 <strong>Live Portal:</strong> <a href="https://jcb-niwas.jcb-dtu.workers.dev">jcb-niwas.jcb-dtu.workers.dev</a>
+</p>
+
+<p align="center">
+  <a href="https://jcb-niwas.jcb-dtu.workers.dev">
+    <img src="./docs/assets/jcb-banner.webp" alt="Sir Jagdish Chandra Bose Hostel, DTU" width="100%" />
+  </a>
+</p>
 
 ---
 
@@ -33,7 +52,7 @@ This project wires Next.js 16 App Router, Motion animations, Supabase Row-Level 
 - **Framework:** Next.js 16 (App Router, Turbopack, React 19)
 - **Styling:** Tailwind CSS v4
 - **Animations & Smooth Scroll:** Motion (`motion/react`) & Lenis
-- **UI & Shader Effects:** Motion Brew Components, `@paper-design/shaders-react` (`LiquidMetal`), & `cuelume` sound cues
+- **UI & Shader Effects:** `@paper-design/shaders-react` (`LiquidMetal`), & `cuelume` sound cues
 - **Backend, Auth & Storage:** Supabase (Auth, Postgres RLS, Storage)
 - **Deployment & Edge:** Cloudflare Workers (`@opennextjs/cloudflare` & Wrangler)
 - **Fonts:** Inter, JetBrains Mono, & Caveat
@@ -60,7 +79,14 @@ npm run dev
 
 ---
 
-## 📈 Shout-Out
+## 📱 Scan to Open
 
-- **Design System Inspiration** — Syed Subhan ([syedsubhan.in](https://www.syedsubhan.in/))
-- **Motion Components & Craft** — Motion Brew ([motion-brew.com](https://motion-brew.com/))
+<p align="center">
+  <a href="https://jcb-niwas.jcb-dtu.workers.dev">
+    <img src="./docs/assets/jcb-qr-card.png" alt="QR Code for JCB Niwas Portal" width="180" height="180" />
+  </a>
+</p>
+
+<p align="center">
+  Scan to open <a href="https://jcb-niwas.jcb-dtu.workers.dev">jcb-niwas.jcb-dtu.workers.dev</a> on mobile
+</p>
