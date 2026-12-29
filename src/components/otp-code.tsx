@@ -2114,6 +2114,7 @@ export const OtpCode = React.forwardRef<HTMLDivElement, OtpCodeProps>(
                 animate={shake}
                 className="relative mt-7"
                 onPointerDown={(e) => {
+                  if (e.target === input.current) return;
                   e.preventDefault();
                   input.current?.focus();
                 }}
@@ -2123,6 +2124,12 @@ export const OtpCode = React.forwardRef<HTMLDivElement, OtpCodeProps>(
                   id={`${id}-code`}
                   value={value}
                   onChange={(e) => onChange(e.target.value)}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData?.getData("text") ?? "";
+                    if (!pasted) return;
+                    e.preventDefault();
+                    onChange(pasted);
+                  }}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
                   inputMode="numeric"
