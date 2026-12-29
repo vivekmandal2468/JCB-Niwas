@@ -1193,7 +1193,7 @@ function Toast({
               active={play && !still ? true : undefined}
             />
           </span>
-          <div className="min-w-0 flex-1 pt-0.5">
+          <div className="min-w-0 flex-1 pr-6 pt-0.5">
             <p className="text-sm font-semibold leading-5 tracking-tight text-[#242423] dark:text-zinc-100">
               {toast.title}
             </p>
@@ -1212,20 +1212,27 @@ function Toast({
                 }}
                 className="mt-2.5 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#242423]/[0.06] px-3 text-sm font-medium text-[#242423] outline-none transition-colors hover:bg-[#242423]/[0.1] focus-visible:ring-2 focus-visible:ring-zinc-400 dark:bg-white/[0.08] dark:text-zinc-100 dark:hover:bg-white/[0.13]"
               >
-                <UndoIcon className="size-3.5" strokeWidth={2.25} />
-                {toast.action.label}
+                {toast.action.label.trim().toLowerCase() === "undo" ? (
+                  <UndoIcon className="size-3.5" strokeWidth={2.25} />
+                ) : null}
+                <span>{toast.action.label}</span>
+                {toast.action.label.trim().toLowerCase() !== "undo" ? (
+                  <span aria-hidden className="text-xs opacity-65">
+                    →
+                  </span>
+                ) : null}
               </button>
             )}
           </div>
         </motion.div>
 
-        {/* Close: fades in on hover or focus. */}
+        {/* Close: subtle on touch screens, fades in on hover or focus on desktop. */}
         <button
           type="button"
           aria-label="Dismiss"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onDismiss(toast.id)}
-          className="absolute right-2.5 top-2.5 grid size-7 scale-75 cursor-pointer place-items-center rounded-full text-zinc-400 opacity-0 outline-none transition-[opacity,transform,background-color,color] duration-200 hover:bg-[#242423]/[0.06] hover:text-[#242423] focus-visible:scale-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-zinc-400 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 dark:text-zinc-500 dark:hover:bg-white/[0.08] dark:hover:text-zinc-100"
+          className="absolute right-2.5 top-2.5 grid size-7 scale-100 cursor-pointer place-items-center rounded-full text-zinc-400 opacity-80 outline-none transition-[opacity,transform,background-color,color] duration-200 hover:bg-[#242423]/[0.06] hover:text-[#242423] focus-visible:scale-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-zinc-400 sm:scale-75 sm:opacity-0 sm:group-hover:scale-100 sm:group-hover:opacity-100 sm:group-focus-visible:scale-100 sm:group-focus-visible:opacity-100 dark:text-zinc-500 dark:hover:bg-white/[0.08] dark:hover:text-zinc-100"
         >
           <XIcon className="size-3.5" strokeWidth={2.25} />
         </button>

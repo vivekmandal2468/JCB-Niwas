@@ -12,7 +12,9 @@ import {
   useTransform,
 } from "motion/react";
 import {
+  formatRelativeTime,
   getAnnouncementAlertId,
+  NoticeDetailModal,
   useHostelNotifications,
 } from "@/components/hostel-alerts-layer";
 
@@ -32,23 +34,6 @@ function getInitials(name = "") {
   if (parts.length === 0) return "JH";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function formatNoticeTime(iso) {
-  if (!iso) return "";
-  const ts = new Date(iso).getTime();
-  if (!Number.isFinite(ts)) return "";
-  const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-  });
 }
 
 function NoticeGhost() {
@@ -87,11 +72,12 @@ function FrontNoticeContent({ announcement, animateArrival, still }) {
     .split(/\s+/)
     .filter(Boolean);
   const wordCap = 24;
+  const isLong = words.length > 22 || String(announcement.body || "").length > 140;
   const authorName = announcement.author?.full_name || "Hostel Office";
   const authorRole = ROLE_LABELS[announcement.author?.role] ?? "Official Notice";
 
   return (
-    <div className="flex h-full flex-col justify-between p-5 sm:p-6">
+    <div className="flex h-full cursor-pointer flex-col justify-between p-5 sm:p-6">
       <div>
         <div className="flex items-center justify-between gap-2">
           <motion.span
@@ -113,7 +99,7 @@ function FrontNoticeContent({ announcement, animateArrival, still }) {
           </motion.span>
 
           <span className="font-mono text-[10.5px] text-[#57544D] dark:text-[#A1A1A1]">
-            {formatNoticeTime(announcement.updated_at || announcement.created_at)}
+            {formatRelativeTime(announcement.updated_at || announcement.created_at)}
           </span>
         </div>
 
@@ -198,7 +184,7 @@ function FrontNoticeContent({ announcement, animateArrival, still }) {
         </div>
 
         <span className="shrink-0 font-mono text-[10px] text-[#57544D]/75 dark:text-[#A1A1A1]/75">
-          Swipe to clear →
+          {isLong ? "Tap to read · Swipe →" : "Tap to view · Swipe →"}
         </span>
       </div>
     </div>
@@ -213,7 +199,8 @@ function FrontNoticeContent({ announcement, animateArrival, still }) {
  */
 export function AnnouncementStack({ announcements = [], className = "" }) {
   const still = !!useReducedMotion();
-  const { stackSeenIds, markNoticeSeenOnStack } = useHostelNotifications();
+  const { stackSeenIds, markNoticeSeenOnStack, markRead } = useHostelNotifications();
+  const [detailNotice, setDetailNotice] = useState(null);
 
   const remaining = useMemo(
     () =>
@@ -341,7 +328,8 @@ export function AnnouncementStack({ announcements = [], className = "" }) {
     if (!g) return;
 
     const dx = e.clientX - g.x;
-    const dy = g.touch ? 0 : e.clientY - g.y;
+    const rawDy = e.clientY - g.y;
+    const dy = g.touch ? 0 : rawDy;
     const horizontal = Math.abs(dx) >= Math.abs(dy);
     const reach = g.touch ? THROW_REACH * 0.65 : THROW_REACH;
     const flick = g.touch ? 7 : 11;
@@ -358,6 +346,10 @@ export function AnnouncementStack({ announcements = [], className = "" }) {
     }
 
     settleFront();
+    if (Math.hypot(dx, rawDy) < 8 && remaining[0]) {
+      markRead(getAnnouncementAlertId(remaining[0]));
+      setDetailNotice(remaining[0]);
+    }
   }
 
   function handlePointerCancel() {
@@ -376,9 +368,10 @@ export function AnnouncementStack({ announcements = [], className = "" }) {
   const stackHeadroom = Math.max(0, (visibleCards.length - 1) * 15);
 
   return (
-    <AnimatePresence>
-      {n > 0 && (
-        <motion.div
+    <>
+      <AnimatePresence>
+        {n > 0 && (
+          <motion.div
           key="feed-announcement-stack"
           initial={still ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -522,7 +515,24 @@ export function AnnouncementStack({ announcements = [], className = "" }) {
             </div>
           </div>
         </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+
+      <NoticeDetailModal
+        notice={detailNotice}
+        onClose={() => setDetailNotice(null)}
+        showMarkCleared
+        onMarkCleared={() => {
+          if (!detailNotice) return;
+          const id = getAnnouncementAlertId(detailNotice);
+          setDetailNotice(null);
+          if (remaining[0] && getAnnouncementAlertId(remaining[0]) === id) {
+            dismissFront("right");
+          } else {
+            markNoticeSeenOnStack(id);
+          }
+        }}
+      />
+    </>
   );
 }

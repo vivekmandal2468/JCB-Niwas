@@ -54,6 +54,7 @@ function StatusPill({ status, reopenCount }) {
 export function TicketCard({
   ticket,
   showDivider = false,
+  highlighted = false,
   viewerId,
   viewerRole,
   busyAction,
@@ -102,7 +103,14 @@ export function TicketCard({
   const photoUrl = getTicketPhotoUrl(ticket.photo_path);
 
   return (
-    <article className={menuOpen ? "relative z-20" : "relative"}>
+    <article
+      id={`ticket-${ticket.id}`}
+      className={`${menuOpen ? "relative z-20" : "relative"} ${
+        highlighted
+          ? "bg-[#9381FF]/[0.06] ring-2 ring-inset ring-[#9381FF]/60 transition-colors duration-500 dark:bg-[#9381FF]/[0.1] dark:ring-[#B8B8FF]/55"
+          : ""
+      }`}
+    >
       {showDivider && (
         <RollerBand>
           <div className="border-t border-dashed border-[#161513]/[0.12] dark:border-white/[0.12]" />

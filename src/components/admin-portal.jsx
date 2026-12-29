@@ -23,6 +23,10 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Container } from "@/components/container";
 import { Heading } from "@/components/heading";
 import { HoldToConfirm } from "@/components/hold-to-confirm";
+import {
+  formatFullDateTime,
+  formatRelativeTime,
+} from "@/components/hostel-alerts-layer";
 import { LiquidDots } from "@/components/loader";
 import { MorphSearch } from "@/components/morph-search";
 import { PillTabs } from "@/components/pill-tabs";
@@ -2175,7 +2179,17 @@ export function AdminPortal({
                                 {ann.title}
                               </span>
                             </div>
-                            <p className="mt-1 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#57544D] dark:text-[#A1A1A1]">
+                            <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-[#57544D] dark:text-[#A1A1A1]">
+                              <span>
+                                Posted {formatRelativeTime(ann.created_at || ann.updated_at)}
+                              </span>
+                              <span className="rounded-full bg-[#161513]/[0.05] px-2 py-0.5 text-[10px] dark:bg-white/[0.08]">
+                                {ann.expires_at
+                                  ? `Expires ${formatFullDateTime(ann.expires_at)}`
+                                  : "No expiry"}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#57544D] dark:text-[#A1A1A1]">
                               {ann.body}
                             </p>
                           </div>

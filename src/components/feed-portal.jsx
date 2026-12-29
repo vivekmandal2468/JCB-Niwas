@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowUpDown } from "lucide-react";
 import {
   AnimatePresence,
@@ -184,6 +185,10 @@ export function FeedPortal({
   initialAnnouncements = [],
 }) {
   const reduced = !!useReducedMotion();
+  const searchParams = useSearchParams();
+  const ticketQueryId = searchParams.get("ticket");
+  const handledDeepLinkRef = useRef(null);
+  const [highlightedTicketId, setHighlightedTicketId] = useState(null);
   const abortRef = useRef(null);
   const { scrollY } = useScroll();
   const topVeilOpacity = useTransform(scrollY, [0, 32], [0, 1]);
@@ -237,6 +242,34 @@ export function FeedPortal({
   useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
+
+  useEffect(() => {
+    if (!ticketQueryId || handledDeepLinkRef.current === ticketQueryId) return;
+    if (!tickets.some((t) => t.id === ticketQueryId)) return;
+    handledDeepLinkRef.current = ticketQueryId;
+    setHighlightedTicketId(ticketQueryId);
+  }, [ticketQueryId, tickets]);
+
+  useEffect(() => {
+    if (!highlightedTicketId) return undefined;
+    const scrollTimer = window.setTimeout(() => {
+      document
+        .getElementById(`ticket-${highlightedTicketId}`)
+        ?.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "center",
+        });
+    }, 120);
+    const clearTimer = window.setTimeout(() => {
+      setHighlightedTicketId((prev) =>
+        prev === highlightedTicketId ? null : prev,
+      );
+    }, 3200);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [highlightedTicketId, reduced]);
 
   useEffect(() => {
     if (!controlsOpen) return undefined;
@@ -730,6 +763,7 @@ export function FeedPortal({
                   key={ticket.id}
                   ticket={ticket}
                   showDivider={index > 0}
+                  highlighted={highlightedTicketId === ticket.id}
                   viewerId={viewerId}
                   viewerRole={viewerRole}
                   busyAction={

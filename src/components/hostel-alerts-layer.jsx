@@ -2,14 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Bell, WifiOff, Home } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell, Home, Megaphone, WifiOff, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  SwipeActionCard,
-  SwipeDismissCard,
-  SwipeDismissModal,
-} from "@/components/swipe-dismiss";
+import { SwipeActionCard, SwipeDismissCard } from "@/components/swipe-dismiss";
 import { ToastStack } from "@/components/toast-stack";
 import {
   notifyToast,
@@ -43,6 +39,8 @@ const INITIAL_DIGEST = {
 // /feed and /profile never resets alerts to empty arrays.
 let clientDigest = INITIAL_DIGEST;
 let inFlightDigestFetch = null;
+let lastDigestFetchAt = 0;
+const DIGEST_REFRESH_COOLDOWN_MS = 15000;
 const digestSubscribers = new Set();
 
 function emitDigest(next) {
@@ -62,6 +60,7 @@ export function seedHostelDigest(partial) {
 async function fetchSharedDigest() {
   if (typeof window === "undefined") return;
   if (inFlightDigestFetch) return inFlightDigestFetch;
+  lastDigestFetchAt = Date.now();
   inFlightDigestFetch = fetch("/api/notifications", { cache: "no-store" })
     .then((res) => (res.ok ? res.json().catch(() => null) : null))
     .then((data) => {
@@ -73,6 +72,167 @@ async function fetchSharedDigest() {
       inFlightDigestFetch = null;
     });
   return inFlightDigestFetch;
+}
+
+export function formatRelativeTime(iso) {
+  if (!iso) return "";
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "";
+  const diffMin = Math.floor((Date.now() - time) / 60000);
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "Yesterday";
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    ...(new Date(iso).getFullYear() !== new Date().getFullYear()
+      ? { year: "numeric" }
+      : {}),
+  });
+}
+
+export function formatFullDateTime(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function NoticeDetailModal({
+  notice,
+  onClose,
+  onMarkCleared,
+  showMarkCleared = false,
+  isCleared = false,
+}) {
+  const reduced = !!useReducedMotion();
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [notice, onClose]);
+
+  const urgent = notice?.priority === "urgent";
+  const authorLabel =
+    notice?.author?.full_name ||
+    (typeof notice?.author === "string" ? notice.author : "") ||
+    "Hostel Office";
+  const createdIso = notice?.createdAt || notice?.created_at || notice?.updated_at;
+  const expiresIso = notice?.expiresAt || notice?.expires_at;
+
+  return (
+    <AnimatePresence>
+      {notice && (
+        <motion.div
+          key={notice.id || "notice-detail-modal"}
+          initial={reduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduced ? undefined : { opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          onClick={onClose}
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/45 p-3 backdrop-blur-[3px] sm:items-center sm:p-4"
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notice-detail-title"
+            initial={reduced ? false : { opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduced ? undefined : { opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-[460px] rounded-[24px] p-5 ring-1 ring-inset ${
+              urgent
+                ? "bg-white ring-[#E5484D]/35 shadow-[0_24px_60px_-14px_rgba(229,72,77,0.35),0_8px_24px_-8px_rgba(0,0,0,0.2)] dark:bg-[#171717] dark:ring-[#E5484D]/45 dark:shadow-[0_28px_64px_-12px_rgba(0,0,0,0.95)]"
+                : "bg-white ring-[#B8B8FF]/55 shadow-[0_24px_60px_-14px_rgba(147,129,255,0.35),0_8px_24px_-8px_rgba(0,0,0,0.18)] dark:bg-[#171717] dark:ring-[#9381FF]/35 dark:shadow-[0_28px_64px_-12px_rgba(0,0,0,0.95)]"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {urgent ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E5484D]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#B4232C] dark:bg-[#E5484D]/22 dark:text-[#ff9da0]">
+                    <Megaphone className="size-3" />
+                    Urgent Notice
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#9381FF]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#5b47d6] dark:bg-[#9381FF]/22 dark:text-[#B8B8FF]">
+                    <Megaphone className="size-3" />
+                    Hostel Notice
+                  </span>
+                )}
+                {createdIso && (
+                  <span className="font-mono text-[10px] text-[#57544D] dark:text-[#A1A1A1]">
+                    {formatFullDateTime(createdIso)}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                aria-label="Close notice"
+                onClick={onClose}
+                className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-[#57544D] transition-colors hover:bg-[#161513]/[0.06] hover:text-[#161513] dark:text-[#A1A1A1] dark:hover:bg-white/[0.08] dark:hover:text-white"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <h3
+              id="notice-detail-title"
+              className="mt-3 text-[16px] font-semibold leading-snug tracking-tight text-[#161513] dark:text-white"
+            >
+              {notice.title}
+            </h3>
+
+            <div className="mt-3 max-h-[55vh] overflow-y-auto pr-1 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words text-[#3f3c37] dark:text-[#D4D4D8]">
+              {notice.body}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#161513]/[0.08] pt-3 dark:border-white/[0.08]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-[#57544D] dark:text-[#A1A1A1]">
+                <span>Posted by {authorLabel}</span>
+                {expiresIso && (
+                  <span>· Expires {formatFullDateTime(expiresIso)}</span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {showMarkCleared && !isCleared && onMarkCleared && (
+                  <button
+                    type="button"
+                    onClick={onMarkCleared}
+                    className="cursor-pointer rounded-full bg-[#9381FF]/14 px-3 py-1.5 text-[11.5px] font-medium text-[#5b47d6] transition-colors hover:bg-[#9381FF]/22 dark:bg-[#9381FF]/22 dark:text-[#B8B8FF] dark:hover:bg-[#9381FF]/32"
+                  >
+                    Mark cleared
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="cursor-pointer rounded-full bg-[#161513]/[0.06] px-3.5 py-1.5 text-[11.5px] font-medium text-[#161513] transition-colors hover:bg-[#161513]/[0.1] dark:bg-white/[0.1] dark:text-white dark:hover:bg-white/[0.16]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }
 
 export function getAnnouncementAlertId(ann) {
@@ -91,7 +251,7 @@ function readList(key) {
 
 function writeList(key, items) {
   try {
-    window.localStorage.setItem(key, JSON.stringify(items.slice(-50)));
+    window.localStorage.setItem(key, JSON.stringify(items.slice(-250)));
   } catch {
     // Ignore storage quota issues
   }
@@ -120,8 +280,19 @@ function useSharedAlertsDigest() {
     const onRefresh = () => {
       void fetchSharedDigest();
     };
+    const onResume = () => {
+      if (document.visibilityState === "hidden") return;
+      if (Date.now() - lastDigestFetchAt < DIGEST_REFRESH_COOLDOWN_MS) return;
+      void fetchSharedDigest();
+    };
     window.addEventListener(REFRESH_ALERTS_EVENT, onRefresh);
-    return () => window.removeEventListener(REFRESH_ALERTS_EVENT, onRefresh);
+    window.addEventListener("focus", onResume);
+    document.addEventListener("visibilitychange", onResume);
+    return () => {
+      window.removeEventListener(REFRESH_ALERTS_EVENT, onRefresh);
+      window.removeEventListener("focus", onResume);
+      document.removeEventListener("visibilitychange", onResume);
+    };
   }, []);
 
   return { digest, reload: loadDigest };
@@ -163,7 +334,8 @@ export function useHostelNotifications(options = {}) {
               toastKind: "warning",
               title: `Issue reopened: ${t.title}`,
               body: `Resident rejected fix (${t.reopen_count ?? 1}/${MAX_REOPEN_COUNT}) · ${getTicketFloorLabel(t.floor)} · ${t.spot}`,
-              href: "/feed",
+              createdAt: t.updated_at,
+              href: `/feed?ticket=${t.id}`,
               cta: "Review Issue",
             })),
             ...(digest.reportedTickets ?? []).map((r) => ({
@@ -173,6 +345,7 @@ export function useHostelNotifications(options = {}) {
               toastKind: "warning",
               title: `Reported post (${r.count}): ${r.title}`,
               body: r.latestReason || "Flagged by a resident for review.",
+              createdAt: r.latestAt,
               href: "/admin?tab=reported",
               cta: "Open Reported",
             })),
@@ -182,7 +355,8 @@ export function useHostelNotifications(options = {}) {
               toastKind: "warning",
               title: `Pending >3 days: ${t.title}`,
               body: `${getTicketFloorLabel(t.floor)} · ${t.spot} · Needs staff follow-up.`,
-              href: "/feed",
+              createdAt: t.created_at,
+              href: `/feed?ticket=${t.id}`,
               cta: "View Issue",
             })),
             ...(digest.newOpenTickets ?? []).map((t) => ({
@@ -191,7 +365,8 @@ export function useHostelNotifications(options = {}) {
               toastKind: "info",
               title: `New issue: ${t.title}`,
               body: `${getTicketFloorLabel(t.floor)} · ${t.spot}${t.upvote_count > 1 ? ` · ${t.upvote_count} upvotes` : ""}`,
-              href: "/feed",
+              createdAt: t.created_at,
+              href: `/feed?ticket=${t.id}`,
               cta: "Respond",
             })),
             ...(digest.newDevNotes ?? []).map((f) => ({
@@ -200,6 +375,7 @@ export function useHostelNotifications(options = {}) {
               toastKind: "info",
               title: `New ${f.category} note`,
               body: f.message,
+              createdAt: f.created_at,
               href: "/admin?tab=feedback",
               cta: "Open Dev Notes",
             })),
@@ -209,7 +385,8 @@ export function useHostelNotifications(options = {}) {
               toastKind: "success",
               title: `Verify fix: ${t.title}`,
               body: "Staff marked this resolved. Confirm or reject before 24h auto-close.",
-              href: "/feed",
+              createdAt: t.resolved_at,
+              href: `/feed?ticket=${t.id}`,
               cta: "Verify Now",
             })),
             ...digest.notedTickets.map((t) => ({
@@ -218,7 +395,8 @@ export function useHostelNotifications(options = {}) {
               toastKind: "info",
               title: `Staff update: ${t.title}`,
               body: t.admin_note,
-              href: "/feed",
+              createdAt: t.admin_note_at,
+              href: `/feed?ticket=${t.id}`,
               cta: "View Ticket",
             })),
             ...digest.featureUpdates.map((f) => ({
@@ -227,6 +405,7 @@ export function useHostelNotifications(options = {}) {
               toastKind: f.status === "done" ? "success" : "info",
               title: `Developer marked note as ${f.status}`,
               body: f.message,
+              createdAt: f.created_at,
               href: "/profile",
               cta: "View in Profile",
             })),
@@ -259,8 +438,10 @@ export function useHostelNotifications(options = {}) {
             title: a.title,
             body: a.body,
             author: a.author?.full_name || "Hostel Office",
+            createdAt: a.created_at || a.updated_at || null,
+            expiresAt: a.expires_at || null,
             href: "/feed",
-            cta: "Open Feed",
+            cta: "Read Notice",
           }))
         : [],
     [isSignedIn, effectiveAnnouncements],
@@ -425,6 +606,8 @@ export function NotificationsPanelBody({
     (item) => !readIds.includes(item.id),
   ).length;
 
+  const [activeNotice, setActiveNotice] = useState(null);
+
   return (
     <div>
       {/* Clean segmented tabs separating Ticket Updates vs Hostel Notices */}
@@ -490,6 +673,12 @@ export function NotificationsPanelBody({
         )}
       </div>
 
+      {isArchive && visibleList.length > 0 && (
+        <p className="mb-2 px-1 font-mono text-[10px] text-[#57544D]/75 dark:text-[#A1A1A1]/75">
+          Swipe any card to toggle read / unread · Tap notices to read in full
+        </p>
+      )}
+
       {visibleList.length === 0 ? (
         <p className="rounded-2xl bg-[#F8F7FF] px-3 py-5 text-center text-[12px] text-[#57544D] dark:bg-black/40 dark:text-[#A1A1A1]">
           {section === "notices"
@@ -501,25 +690,29 @@ export function NotificationsPanelBody({
               : "All caught up right now."}
         </p>
       ) : (
-        <div className="-mx-1 max-h-[300px] space-y-2.5 overflow-y-auto overflow-x-hidden px-1 py-1">
+        <div
+          className={
+            isArchive
+              ? "-mx-1 space-y-2.5 px-1 py-1"
+              : "-mx-1 max-h-[300px] space-y-2.5 overflow-y-auto overflow-x-hidden px-1 py-1"
+          }
+        >
           <AnimatePresence initial={false}>
             {visibleList.map((item) => {
               const isUnread = !readIds.includes(item.id);
               const isClearedOnFeed = dismissedIds.includes(item.id);
+              const isNotice =
+                item.kind === "announcement" || item.kind === "urgent";
+              const relativeTime = formatRelativeTime(item.createdAt);
 
-              const cardBody = (
-                <Link
-                  href={item.href}
-                  onClick={() => {
-                    if (isUnread) markRead(item.id);
-                    onNavigate?.();
-                  }}
-                  className={`block rounded-2xl p-2.5 ring-1 ring-inset transition-[background-color,box-shadow] ${
-                    isUnread
-                      ? "bg-[#F8F7FF] ring-[#B8B8FF]/65 shadow-[0_1px_2px_rgba(22,21,19,0.04),0_8px_20px_-10px_rgba(147,129,255,0.32)] hover:bg-[#EFEFFE] dark:bg-[#9381FF]/14 dark:ring-[#9381FF]/40 dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.85),0_4px_14px_-8px_rgba(147,129,255,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] dark:hover:bg-[#9381FF]/22"
-                      : "bg-white ring-[#161513]/[0.07] shadow-[0_1px_2px_rgba(22,21,19,0.04),0_4px_12px_-6px_rgba(22,21,19,0.08)] hover:bg-[#F8F7FF] dark:bg-black/45 dark:ring-white/[0.09] dark:shadow-[0_6px_16px_-8px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)] dark:hover:bg-white/[0.06]"
-                  }`}
-                >
+              const cardStyleClass = `block w-full text-left rounded-2xl p-2.5 ring-1 ring-inset transition-[background-color,box-shadow] ${
+                isUnread
+                  ? "bg-[#F8F7FF] ring-[#B8B8FF]/65 shadow-[0_1px_2px_rgba(22,21,19,0.04),0_8px_20px_-10px_rgba(147,129,255,0.32)] hover:bg-[#EFEFFE] dark:bg-[#9381FF]/14 dark:ring-[#9381FF]/40 dark:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.85),0_4px_14px_-8px_rgba(147,129,255,0.22),inset_0_1px_0_rgba(255,255,255,0.05)] dark:hover:bg-[#9381FF]/22"
+                  : "bg-white ring-[#161513]/[0.07] shadow-[0_1px_2px_rgba(22,21,19,0.04),0_4px_12px_-6px_rgba(22,21,19,0.08)] hover:bg-[#F8F7FF] dark:bg-black/45 dark:ring-white/[0.09] dark:shadow-[0_6px_16px_-8px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.04)] dark:hover:bg-white/[0.06]"
+              }`;
+
+              const cardInner = (
+                <>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                       {item.priority === "urgent" && (
@@ -549,12 +742,35 @@ export function NotificationsPanelBody({
                     <span className="font-mono text-[10px] font-medium text-[#9381FF] dark:text-[#B8B8FF]">
                       {item.cta} →
                     </span>
-                    {item.author && (
-                      <span className="truncate font-mono text-[9.5px] text-[#57544D]/80 dark:text-[#A1A1A1]/80">
-                        {item.author}
-                      </span>
-                    )}
+                    <span className="truncate font-mono text-[9.5px] text-[#57544D]/80 dark:text-[#A1A1A1]/80">
+                      {[item.author, relativeTime].filter(Boolean).join(" · ")}
+                    </span>
                   </div>
+                </>
+              );
+
+              const cardBody = isNotice ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playCue("select", { emphasis: "subtle" });
+                    if (isUnread) markRead(item.id);
+                    setActiveNotice(item);
+                  }}
+                  className={`cursor-pointer ${cardStyleClass}`}
+                >
+                  {cardInner}
+                </button>
+              ) : (
+                <Link
+                  href={item.href}
+                  onClick={() => {
+                    if (isUnread) markRead(item.id);
+                    onNavigate?.();
+                  }}
+                  className={cardStyleClass}
+                >
+                  {cardInner}
                 </Link>
               );
 
@@ -620,6 +836,18 @@ export function NotificationsPanelBody({
           </Link>
         </div>
       )}
+
+      <NoticeDetailModal
+        notice={activeNotice}
+        onClose={() => setActiveNotice(null)}
+        showMarkCleared={!isArchive}
+        isCleared={!!(activeNotice && dismissedIds.includes(activeNotice.id))}
+        onMarkCleared={() => {
+          if (!activeNotice) return;
+          dismissAlert(activeNotice.id);
+          setActiveNotice(null);
+        }}
+      />
     </div>
   );
 }
@@ -647,8 +875,15 @@ export function NotificationBell({
         setOpen(false);
       }
     };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("pointerdown", onOutside);
-    return () => document.removeEventListener("pointerdown", onOutside);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   if (!digest.signedIn && !defaultSignedIn) return null;
@@ -675,8 +910,7 @@ export function NotificationBell({
 
       <AnimatePresence>
         {open && (
-          <SwipeDismissModal
-            onClose={() => setOpen(false)}
+          <motion.div
             initial={
               reduced ? false : { opacity: 0, y: 8, scale: 0.97, filter: "blur(4px)" }
             }
@@ -692,7 +926,7 @@ export function NotificationBell({
                 Notifications
               </span>
               <span className="font-mono text-[9.5px] text-[#57544D]/75 dark:text-[#A1A1A1]/75">
-                Swipe to clear
+                Swipe cards to clear
               </span>
             </div>
 
@@ -703,7 +937,7 @@ export function NotificationBell({
               fallbackAnnouncements={fallbackAnnouncements}
               onNavigate={() => setOpen(false)}
             />
-          </SwipeDismissModal>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
@@ -718,6 +952,7 @@ export function NotificationBell({
 export function HostelAlertsLayer() {
   const reduced = !!useReducedMotion();
   const pathname = usePathname();
+  const router = useRouter();
   const toastRef = useRef(null);
   const { digest, items } = useHostelNotifications();
 
@@ -761,11 +996,13 @@ export function HostelAlertsLayer() {
   // Push unseen hostel alerts once as slide-removable toasts
   useEffect(() => {
     if (!digest.signedIn || pathname.startsWith("/admin")) return;
+    const onFeedPage = pathname.startsWith("/feed");
     const toasted = readList(TOASTED_ALERTS_KEY);
     const readIds = readList(READ_ALERTS_KEY);
     const incoming = items.filter(
       (item) =>
         item.kind !== "room" &&
+        !(onFeedPage && item.kind === "announcement") &&
         !toasted.includes(item.id) &&
         !readIds.includes(item.id),
     );
@@ -783,24 +1020,30 @@ export function HostelAlertsLayer() {
         title: item.title,
         description: item.body,
         duration: 6500,
+        action: item.href
+          ? {
+              label: item.cta || "View",
+              onClick: () => router.push(item.href),
+            }
+          : undefined,
       });
     });
-  }, [digest.signedIn, items, pathname]);
+  }, [digest.signedIn, items, pathname, router]);
 
   return (
     <>
       {/* Offline Banner (slide-removable) */}
       <AnimatePresence>
         {offline && !offlineDismissed && (
-          <div className="pointer-events-none fixed inset-x-0 top-3 z-[85] flex justify-center overflow-x-hidden px-3">
+          <div className="pointer-events-none fixed inset-x-0 bottom-[92px] z-[85] flex justify-center overflow-x-hidden px-3 sm:bottom-auto sm:top-3">
             <SwipeDismissCard
               onDismiss={() => setOfflineDismissed(true)}
               className="pointer-events-auto"
             >
               <motion.div
-                initial={reduced ? false : { opacity: 0, y: -12 }}
+                initial={reduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -12 }}
+                exit={reduced ? undefined : { opacity: 0, y: 10 }}
                 role="status"
                 className="flex w-fit max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[#E5484D] px-4 py-2 text-[12px] font-medium text-white shadow-[0_12px_28px_-8px_rgba(229,72,77,0.55),0_4px_12px_-4px_rgba(0,0,0,0.25)] ring-1 ring-white/20"
               >
@@ -813,7 +1056,7 @@ export function HostelAlertsLayer() {
       </AnimatePresence>
 
       {/* Global Swipeable Motion Brew ToastStack */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-18 z-[80] flex justify-center overflow-x-hidden px-3 pb-6 pt-2 sm:bottom-18">
+      <div className="pointer-events-none fixed inset-x-0 top-20 z-[80] flex justify-center overflow-x-hidden px-3 pb-4 pt-1 sm:top-auto sm:bottom-24 sm:pb-6 sm:pt-2">
         <ToastStack
           ref={toastRef}
           initial={[]}
