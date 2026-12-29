@@ -213,7 +213,7 @@ export function AuthPortal({ defaultMode = "signin" }) {
     try {
       await verifyAccess(cleanEmail);
       const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/profile")}`,
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
       });
       if (error) {
         setNotice(error.message);

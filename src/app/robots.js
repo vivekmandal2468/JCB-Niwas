@@ -8,7 +8,16 @@ export default function robots() {
       {
         userAgent: "*",
         allow: ["/", "/privacy", "/terms"],
-        disallow: ["/feed", "/admin", "/profile", "/login", "/signup", "/auth/", "/api/"],
+        disallow: [
+          "/feed",
+          "/admin",
+          "/profile",
+          "/login",
+          "/signup",
+          "/reset-password",
+          "/auth/",
+          "/api/",
+        ],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
